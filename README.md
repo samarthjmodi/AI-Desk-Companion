@@ -1,6 +1,6 @@
-# Vidur — AI Desk Companion
+# Shiro — AI Desk Companion
 
-Vidur is a talking desk companion with an expressive dog face. An iPhone provides
+Shiro is a talking desk companion with an expressive cat face. An iPhone provides
 the face, microphone, speaker, and touch controls; a Mac runs speech recognition,
 conversation, memory, and the web server. Put the phone on a charging stand and
 tap the face to talk.
@@ -9,8 +9,8 @@ tap the face to talk.
 
 - Five expressions: happy, curious, sleepy, surprised, and sad.
 - Tap the face to start recording and tap again to send, or hold the talk button.
-- Landscape layout with the dog on the left and replies and controls on the right.
-- Installable iPhone Home Screen web app with a dog icon and screen wake lock.
+- Landscape layout with the cat on the left and replies and controls on the right.
+- Installable iPhone Home Screen web app with a cat icon and screen wake lock.
 - Claude replies with an automatic local Ollama fallback.
 - Date-aware web retrieval for stocks, weather, news, and explicit lookup requests, with source links.
 - Local speech recognition with faster-whisper; no cloud transcription service.
@@ -23,7 +23,7 @@ tap the face to talk.
 
 ```mermaid
 flowchart LR
-    Phone["iPhone: dog face, microphone, speaker"] -->|Audio over HTTPS| Server["Mac: FastAPI on port 8443"]
+    Phone["iPhone: cat face, microphone, speaker"] -->|Audio over HTTPS| Server["Mac: FastAPI on port 8443"]
     Server --> STT["Local faster-whisper"]
     STT --> Brain["Brain and memory"]
     Brain --> Claude["Claude API"]
@@ -34,7 +34,7 @@ flowchart LR
 ```
 
 The phone records a complete message, uploads it, and plays the returned reply.
-Vidur listens when you start a recording; recordings are capped at 30 seconds.
+Shiro listens when you start a recording; recordings are capped at 30 seconds.
 The installed Home Screen app uses this same architecture, so the Mac must remain
 running and reachable on the home network.
 
@@ -93,7 +93,7 @@ a mock transcript, and the local macOS voice, with no API key or cloud requests.
    hold-to-talk.
 
 6. For an app-style window, use Safari's **Share → Add to Home Screen → Open as
-   Web App**, then launch the new Vidur icon. Keep Vidur open with the phone
+   Web App**, then launch the new Shiro icon. Keep Shiro open with the phone
    unlocked. Guided Access and its Display Auto-Lock setting can keep it on the
    companion screen while docked.
 
@@ -104,18 +104,18 @@ access; Ollama and the macOS voice provide local fallbacks.
 
 Ask questions such as “What was Google's stock price as of yesterday?”, “What is
 the latest news about NASA?”, or “Look up tomorrow's weather in San Francisco.”
-Vidur routes current-information questions to Claude's web search tool using the
+Shiro routes current-information questions to Claude's web search tool using the
 existing Anthropic API key. Ordinary conversation stays on the normal fast path.
 
 Relative dates use `VIDUR_TIMEZONE` (default `America/Los_Angeles`). For stock
-questions, Vidur requests a dated closing price, names the ticker and currency,
+questions, Shiro requests a dated closing price, names the ticker and currency,
 and uses the prior trading session if the requested day was closed. An unspecified
 Google share class defaults to Alphabet Class A (`GOOGL`); ask for `GOOG` to use
 Class C. Stock searches are limited to established financial domains. This is
 web retrieval, not a real-time exchange-price feed.
 
 Cited sources appear as links below the reply and are not read aloud. If a lookup
-fails or returns no cited evidence, Vidur says it could not verify the answer;
+fails or returns no cited evidence, Shiro says it could not verify the answer;
 it does not ask the offline model to invent a quote. Retrieved facts are not
 saved in the personal profile.
 
@@ -143,7 +143,7 @@ Once HTTPS is configured, run from `desk-companion/`:
 
 The installer sets up the current user's `com.vidur.server` launch agent, stops a
 manual server if needed, and starts production mode. No `sudo` is required.
-macOS restarts the service if it exits. While running on AC power, Vidur prevents
+macOS restarts the service if it exits. While running on AC power, Shiro prevents
 system sleep; the display may still sleep. Keep the laptop plugged in with its lid open.
 
 ```bash
@@ -197,12 +197,12 @@ transcription, provider, and voice check, run `.venv/bin/python scripts/check_se
 
 ## License
 
-Vidur's source code is available under the [MIT License](LICENSE).
+Shiro's source code is available under the [MIT License](LICENSE).
 Third-party dependencies and models retain their respective licenses.
 
 ## Camera greetings
 
-On the iPhone, keep Vidur open and unlocked on the stand, tap **Enable camera**,
+On the iPhone, keep Shiro open and unlocked on the stand, tap **Enable camera**,
 and allow the front camera. The preview and “Camera on” label show when it is
 active. Face presence is detected on the personal Mac with Apple's Vision
 framework: small JPEG snapshots travel over the existing local HTTPS connection
@@ -211,7 +211,7 @@ sent to Claude. Anonymous face descriptors return to the phone for temporary
 comparison; they are not assigned names or saved to a database. Descriptors are
 forgotten when the camera stops, and inactive comparisons expire after five minutes.
 
-Vidur says “Hi there! Good to see you.” after seeing the same visitor in two
+Shiro says “Hi there! Good to see you.” after seeing the same visitor in two
 frames. A different visitor can get a greeting even while you remain in view,
 with eight seconds between greetings. Each visitor has a separate one-minute
 cooldown and must be absent for 15 seconds before being greeted again. Greetings

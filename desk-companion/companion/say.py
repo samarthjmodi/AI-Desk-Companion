@@ -9,8 +9,8 @@ from companion.tts import TextToSpeech
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Ask Vidur one question and speak the reply.")
-    parser.add_argument("text", nargs="+", help="What to ask Vidur")
+    parser = argparse.ArgumentParser(description="Ask Shiro one question and speak the reply.")
+    parser.add_argument("text", nargs="+", help="What to ask Shiro")
     args = parser.parse_args()
 
     settings = load_settings()

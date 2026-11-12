@@ -1,6 +1,6 @@
 # Personal Mac runbook
 
-Everything the personal Mac needs to do, in order. The personal Mac runs Vidur's brain: Claude with an Ollama fallback, local speech-to-text, and the voice. The personal iPhone is the face, mic, speaker, and button; it opens one web page served by this Mac over the home Wi-Fi.
+Everything the personal Mac needs to do, in order. The personal Mac runs Shiro's brain: Claude with an Ollama fallback, local speech-to-text, and the voice. The personal iPhone is the face, mic, speaker, and button; it opens one web page served by this Mac over the home Wi-Fi.
 
 Read `AGENTS.md` at the repo root first. All paths below are relative to `desk-companion/` unless they start with `~`.
 
@@ -10,14 +10,14 @@ The Mac serves the iPhone interface over trusted HTTPS on port 8443. Local
 faster-whisper transcribes recordings; Claude answers with an Ollama fallback;
 Edge TTS speaks replies with a local macOS voice fallback.
 
-The phone shows an expressive dog with five moods. Tap the face to start a
+The phone shows an expressive cat with five moods. Tap the face to start a
 recording and tap again to send, or use the hold-to-talk button. In landscape,
-the dog is on the left and replies and controls are on the right.
+the cat is on the left and replies and controls are on the right.
 
 The interface can be installed through Safari's Share, Add to Home Screen,
-Open as Web App. Its manifest and dog icons are served from `/app/`. The app
+Open as Web App. Its manifest and cat icons are served from `/app/`. The app
 requests a screen wake lock while it is visible; keep the phone unlocked and
-Vidur open on the charging stand.
+Shiro open on the charging stand.
 
 Conversation history holds the last 12 turns in RAM. Remembered personal facts
 are stored locally in ignored `data/profile.json` and loaded after restart.
@@ -143,7 +143,7 @@ available alongside the phone interface.
 2. `web/index.html`: give each mood its own eyes and mouth. Show a small dot in a corner when Ollama answered instead of Claude.
 3. New `companion/profile.py`: a `[remember: ...]` tag in a reply saves that fact to `data/profile.json`, which is loaded into the system prompt on startup. Strip the tag before speaking.
 
-**Done when:** the face matches the tone of each reply, and Vidur still knows the owner's name after the server restarts.
+**Done when:** the face matches the tone of each reply, and Shiro still knows the owner's name after the server restarts.
 
 ---
 
@@ -157,7 +157,7 @@ available alongside the phone interface.
 
    The installer expands the template to absolute paths for this Mac, stops a
    manually running copy, and loads the per-user launch agent without sudo.
-   The service keeps the Mac awake on AC power while Vidur runs; keep the Mac
+   The service keeps the Mac awake on AC power while Shiro runs; keep the Mac
    plugged in with its lid open. The display can still sleep.
 
    Service controls:
@@ -170,7 +170,7 @@ available alongside the phone interface.
    `scripts/update.sh` detects the managed service and restarts it through launchd.
 
 2. The owner, on the iPhone:
-   - Turns on Guided Access (Settings, Accessibility, Guided Access), opens the page, and triple-clicks the side button to lock the phone to Vidur.
+   - Turns on Guided Access (Settings, Accessibility, Guided Access), opens the page, and triple-clicks the side button to lock the phone to Shiro.
    - Sets Auto-Lock to Never while testing.
    - Puts the phone on a stand, on the charger, at the front of the desk.
 
@@ -195,9 +195,9 @@ No extra API key, image storage, or cloud vision calls are needed.
 
 **Owner check on the iPhone:**
 
-1. Refresh Vidur, then tap **Enable camera** and allow camera access. A small
+1. Refresh Shiro, then tap **Enable camera** and allow camera access. A small
    front-camera preview and “Camera on” status should appear.
-2. Face the phone in good light. After two detections Vidur should say
+2. Face the phone in good light. After two detections Shiro should say
    “Hi there! Good to see you.” Keep sitting there: it should not repeat.
 3. Leave the camera's view for at least 15 seconds. Return after at least one
    minute since the greeting: it should greet you again.

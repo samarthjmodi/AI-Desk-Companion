@@ -1,6 +1,6 @@
 # Agent instructions
 
-This repo is "Vidur", an AI desk companion. The Python project is in `desk-companion/`.
+This repo is "Shiro", an AI desk companion. The Python project is in `desk-companion/`.
 
 If you are running on the personal Mac, follow [`desk-companion/PERSONAL_MAC.md`](desk-companion/PERSONAL_MAC.md) step by step. It replaces the Raspberry Pi instructions in `desk-companion/README.md`, which are out of date.
 

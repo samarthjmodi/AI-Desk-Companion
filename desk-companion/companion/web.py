@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
-    app = FastAPI(title="Vidur")
+    app = FastAPI(title="Shiro")
     app.mount("/app", StaticFiles(directory=ROOT / "web" / "app"), name="app-assets")
     app.state.brain = Brain(settings, Memory(max_turns=settings.memory.get("max_turns", 12)))
     app.state.stt = SpeechToText(settings)
@@ -87,7 +87,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if len(audio_bytes) > MAX_AUDIO_BYTES:
             raise HTTPException(413, "That recording is too large. Try a shorter message.")
         if not conversation_lock.acquire(blocking=False):
-            raise HTTPException(409, "Vidur is still answering. Please try again in a moment.")
+            raise HTTPException(409, "Shiro is still answering. Please try again in a moment.")
         try:
             transcript = app.state.stt.transcribe(audio_bytes, audio.content_type)
             if not transcript:

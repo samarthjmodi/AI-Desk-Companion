@@ -33,7 +33,7 @@ class SpeechToText:
 
     def transcribe(self, audio_bytes: bytes, content_type: str | None = None) -> str:
         if self.settings.vidur_env == "dev":
-            return "Hi Vidur, how are you today?"
+            return "Hi Shiro, how are you today?"
         if not audio_bytes:
             return ""
 
