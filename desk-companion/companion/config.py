@@ -21,12 +21,14 @@ class Settings:
     memory: dict[str, Any]
     tts: dict[str, Any]
     face: dict[str, Any]
+    vidur_env: str
     llm_provider: str
-    openai_api_key: str | None
-    openai_model: str
+    anthropic_api_key: str | None
+    claude_model: str
+    llm_timeout_s: float
+    whisper_model: str
     ollama_base_url: str
     ollama_model: str
-    stt_provider: str
     platform: str
     ptt_gpio: int
     audio_input_device: str | None
@@ -39,6 +41,19 @@ def load_settings(config_path: Path | None = None) -> Settings:
     with path.open() as f:
         raw = yaml.safe_load(f)
 
+    vidur_env = os.getenv("VIDUR_ENV", "dev").lower()
+    if vidur_env not in {"dev", "prod"}:
+        raise ValueError("VIDUR_ENV must be 'dev' or 'prod'")
+
+    llm_provider = os.getenv("LLM_PROVIDER", "hybrid").lower()
+    # The checked-in scaffold and the owner's existing .env use "openai".
+    # Route that legacy setting through Claude/Ollama while the local .env is
+    # migrated by hand; this code never reads the old OpenAI key.
+    if llm_provider == "openai":
+        llm_provider = "hybrid"
+    if llm_provider not in {"hybrid", "claude", "ollama"}:
+        raise ValueError("LLM_PROVIDER must be 'hybrid', 'claude', or 'ollama'")
+
     return Settings(
         name=raw["name"],
         system_prompt=raw["system_prompt"].strip(),
@@ -48,12 +63,14 @@ def load_settings(config_path: Path | None = None) -> Settings:
         memory=raw["memory"],
         tts=raw["tts"],
         face=raw["face"],
-        llm_provider=os.getenv("LLM_PROVIDER", "openai").lower(),
-        openai_api_key=os.getenv("OPENAI_API_KEY"),
-        openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+        vidur_env=vidur_env,
+        llm_provider=llm_provider,
+        anthropic_api_key=os.getenv("ANTHROPIC_API_KEY") or None,
+        claude_model=os.getenv("CLAUDE_MODEL", "claude-haiku-4-5-20251001"),
+        llm_timeout_s=float(os.getenv("LLM_TIMEOUT_S", "8")),
+        whisper_model=os.getenv("WHISPER_MODEL", "base.en"),
         ollama_base_url=os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1"),
         ollama_model=os.getenv("OLLAMA_MODEL", "llama3.2"),
-        stt_provider=os.getenv("STT_PROVIDER", "openai").lower(),
         platform=os.getenv("PLATFORM", "mac").lower(),
         ptt_gpio=int(os.getenv("PTT_GPIO", "17")),
         audio_input_device=os.getenv("AUDIO_INPUT_DEVICE") or None,

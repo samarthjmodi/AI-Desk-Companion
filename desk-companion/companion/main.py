@@ -24,6 +24,7 @@ class Result:
     ok: bool
     status: str
     mp3_path: Path | None = None
+    done: bool = False
 
 
 def _write_temp(data: bytes, suffix: str) -> Path:
@@ -70,12 +71,13 @@ def main() -> None:
                 return
             results.put(Result(True, f"thinking · you: {text[:40]}", None))
             reply = brain.reply(text)
-            mp3 = tts.speak_to_mp3_bytes(reply)
-            path = _write_temp(mp3, ".mp3")
-            results.put(Result(True, reply[:60], path))
+            mp3 = tts.synthesize_to_mp3_bytes(reply.text)
+            path = _write_temp(mp3, ".mp3") if mp3 else None
+            results.put(Result(True, f"{reply.provider}: {reply.text[:50]}", path, done=True))
         except Exception as exc:  # noqa: BLE001
-            print(f"Error: {exc}", file=sys.stderr)
-            results.put(Result(False, f"error: {exc}"))
+            # Avoid logging exception payloads, which can contain request details.
+            print(f"Error: {type(exc).__name__}", file=sys.stderr)
+            results.put(Result(False, f"error: {type(exc).__name__}"))
 
     try:
         while face.pump():
@@ -87,7 +89,11 @@ def main() -> None:
                         busy = False
                         face.set_mood(Mood.IDLE, result.status)
                     elif result.mp3_path is None:
-                        face.set_mood(Mood.THINKING, result.status)
+                        if result.done:
+                            busy = False
+                            face.set_mood(Mood.IDLE, result.status)
+                        else:
+                            face.set_mood(Mood.THINKING, result.status)
                     else:
                         playing_path = result.mp3_path
                         face.set_mood(Mood.TALKING, result.status)
