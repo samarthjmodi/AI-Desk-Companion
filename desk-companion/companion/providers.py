@@ -40,7 +40,7 @@ class MockProvider:
     ) -> ProviderReply:
         del system_prompt, messages, llm_settings
         mood, text = next(self._replies)
-        return ProviderReply(text=text, provider="Mock", mood=mood)
+        return ProviderReply(text=f"[{mood}] {text}", provider="Mock", mood=mood)
 
 
 class ClaudeProvider:

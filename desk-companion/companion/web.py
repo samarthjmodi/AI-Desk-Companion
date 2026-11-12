@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 
 from companion.config import ROOT, Settings, load_settings
 from companion.llm import Brain
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     app = FastAPI(title="Vidur")
+    app.mount("/app", StaticFiles(directory=ROOT / "web" / "app"), name="app-assets")
     app.state.brain = Brain(settings, Memory(max_turns=settings.memory.get("max_turns", 12)))
     app.state.stt = SpeechToText(settings)
     app.state.tts = TextToSpeech(settings)

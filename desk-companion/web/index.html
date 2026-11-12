@@ -5,57 +5,136 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101b1a">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Vidur">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/app/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/app/icon-180.png">
+  <link rel="icon" type="image/png" href="/app/icon-192.png">
   <title>Vidur · Your desk companion</title>
   <style>
     :root { color-scheme:dark; font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:#101b1a; color:#ecf5ee; }
     * { box-sizing:border-box; }
-    body { margin:0; min-height:100svh; background:radial-gradient(ellipse at 50% 35%,#213b34 0%,#101b1a 65%); }
-    main { min-height:100svh; max-width:700px; margin:auto; padding:max(24px,env(safe-area-inset-top)) 26px max(24px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:center; gap:20px; }
-    header { width:100%; display:flex; justify-content:space-between; align-items:center; color:#91aaa1; font-size:12px; letter-spacing:.1em; }
+    body { margin:0; min-height:100svh; background:radial-gradient(ellipse at 35% 45%,#264239 0%,#101b1a 72%); }
+    main { min-height:100svh; max-width:720px; margin:auto; padding:max(20px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left)); display:flex; flex-direction:column; align-items:center; gap:18px; }
+    header { width:100%; display:flex; justify-content:space-between; align-items:center; color:#91aaa1; font-size:11px; letter-spacing:.1em; }
     .brand { color:#e2f0e8; font-size:16px; font-weight:700; letter-spacing:.22em; }
     .brand::before { content:""; display:inline-block; width:7px; height:7px; background:#b9ecc6; border-radius:50%; margin-right:10px; box-shadow:0 0 14px #b9ecc650; }
-    .stage { flex:1; width:100%; min-height:240px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:30px; }
-    #status { color:#b7c9bf; font-size:14px; letter-spacing:.05em; margin:0; }
+    .stage { flex:1; width:100%; min-height:240px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:8px; }
+    #status { color:#b7c9bf; font-size:13px; letter-spacing:.04em; margin:0; }
     button { font:inherit; -webkit-tap-highlight-color:transparent; cursor:pointer; }
-    #face { width:min(76vw,340px); aspect-ratio:1.16; position:relative; border:1px solid #9bc9ad22; border-radius:42%; background:linear-gradient(155deg,#294a3e,#1b302b); box-shadow:inset 0 1px 0 #c9f3d01a,0 20px 80px #0003; display:flex; justify-content:center; align-items:center; gap:54px; transition:transform .2s,box-shadow .3s; }
-    #face:focus-visible,#talk:focus-visible,#replay:focus-visible { outline:3px solid #fff; outline-offset:6px; }
-    .eye { width:26px; height:60px; background:#c8f5ce; border-radius:50px; box-shadow:0 0 24px #c8f5ce33; animation:blink 6s infinite; transform-origin:center; }
-    .mouth { position:absolute; top:68%; width:36px; height:14px; border-bottom:4px solid #c8f5ce; border-radius:0 0 50% 50%; transition:all .2s; }
-    #face[data-state="listening"] { box-shadow:0 0 0 12px #b9ecc608,0 0 0 26px #b9ecc604; transform:scale(1.025); }
-    #face[data-state="listening"] .eye { height:70px; animation:none; }
-    #face[data-state="thinking"] .eye { height:24px; animation:ponder 1s ease-in-out infinite alternate; }
-    #face[data-state="thinking"] .eye:nth-child(2) { animation-delay:.3s; }
-    #face[data-state="thinking"] .mouth { width:20px; border-radius:0; }
-    #face[data-state="talking"] .mouth { width:30px; height:25px; background:#c8f5ce; border:0; border-radius:50%; animation:speak .25s ease-in-out infinite alternate; }
-    #reply { margin:0; min-height:52px; max-width:510px; text-align:center; font-size:17px; line-height:1.6; color:#d1dfd5; overflow-wrap:anywhere; }
+    #face { width:min(88vw,390px); aspect-ratio:1.08; position:relative; padding:0; border:0; background:transparent; isolation:isolate; touch-action:manipulation; transition:transform .2s; }
+    #face:focus-visible,#talk:focus-visible,#replay:focus-visible { outline:3px solid #fff; outline-offset:6px; border-radius:24px; }
+    #face::before { content:""; position:absolute; inset:12% 8% 4%; border-radius:50%; transition:box-shadow .3s; }
+    #face.awake::before { box-shadow:0 0 55px #b9ecc618; }
+    .dog-art { position:absolute; inset:0; display:block; pointer-events:none; transition:transform .4s; }
+    .dog-head { position:absolute; z-index:1; top:9%; left:13%; width:74%; height:82%; background:linear-gradient(140deg,#efc78b,#c58e52); border-radius:46% 46% 43% 43%; box-shadow:inset 0 2px 0 #fff3,0 18px 36px #0003; }
+    .ear { position:absolute; z-index:0; top:13%; width:25%; height:65%; background:linear-gradient(110deg,#aa744a,#785039); border:1px solid #d7ac7133; border-radius:46% 38% 65% 65%; transform-origin:50% 8%; transition:transform .4s; }
+    .ear-left { left:4%; transform:rotate(14deg); }
+    .ear-right { right:4%; transform:rotate(-14deg); }
+    .blaze { position:absolute; z-index:2; left:43%; top:10%; width:14%; height:48%; border-radius:20% 20% 45% 45%; background:linear-gradient(#f9e5bf99,#f9e5bf00); }
+    .eye { position:absolute; z-index:4; top:39%; width:8.5%; height:14%; background:#292421; border-radius:48%; animation:blink 6s infinite; transform-origin:center; transition:height .2s,width .2s,top .2s; }
+    .eye-left { left:29%; }
+    .eye-right { right:29%; }
+    .eye::after { content:""; position:absolute; top:16%; left:20%; width:25%; height:25%; background:#fff9; border-radius:50%; }
+    .brow { position:absolute; z-index:4; top:31%; width:13%; height:4%; border-top:5px solid #7e573b; border-radius:50%; transition:transform .3s; }
+    .brow-left { left:26%; transform:rotate(-8deg); }
+    .brow-right { right:26%; transform:rotate(8deg); }
+    .muzzle { position:absolute; z-index:3; top:55%; left:25%; width:50%; height:29%; border-radius:48% 48% 45% 45%; background:linear-gradient(#fae7c7,#eed2a4); box-shadow:0 3px 4px #8f65351a; }
+    .nose { position:absolute; z-index:6; top:54%; left:43%; width:14%; height:10%; background:linear-gradient(145deg,#55423a,#2d2422); border-radius:40% 40% 50% 50%; }
+    .nose::before { content:""; position:absolute; top:17%; left:20%; width:38%; height:18%; background:#ffffff30; border-radius:50%; }
+    .nose::after { content:""; position:absolute; top:85%; left:45%; width:10%; height:65%; background:#41302a; border-radius:3px; }
+    .mouth { position:absolute; z-index:5; top:66%; left:42%; width:16%; height:8%; border-bottom:4px solid #49332a; border-radius:0 0 50% 50%; transition:all .25s; transform-origin:50% 0; }
+    .tongue { display:none; position:absolute; z-index:7; top:73%; left:46%; width:8%; height:12%; background:linear-gradient(90deg,#e48e96 48%,#bf6e7b 49%,#bf6e7b 52%,#e48e96 53%); border-radius:5px 5px 50% 50%; transform-origin:50% 0; }
+    .cheek { position:absolute; z-index:4; top:60%; width:12%; height:5%; border-radius:50%; background:#d7796c66; opacity:0; transition:opacity .25s; }
+    .cheek-left { left:22%; } .cheek-right { right:22%; }
+    #face[data-mood="happy"] .eye { top:43%; width:12%; height:7%; background:transparent; border-top:7px solid #392b25; border-radius:50%; }
+    #face[data-mood="happy"] .eye-left { left:27%; } #face[data-mood="happy"] .eye-right { right:27%; }
+    #face[data-mood="happy"] .eye::after,#face[data-mood="sleepy"] .eye::after { display:none; }
+    #face[data-mood="happy"] .mouth { top:66%; left:39%; width:22%; height:14%; border:0; background:#49332a; border-radius:6px 6px 50% 50%; }
+    #face[data-mood="happy"] .tongue { display:block; }
+    #face[data-mood="happy"] .cheek { opacity:1; }
+    #face[data-mood="happy"] .ear-left { animation:wag-left 1.3s ease-in-out infinite alternate; }
+    #face[data-mood="happy"] .ear-right { animation:wag-right 1.3s ease-in-out infinite alternate; }
+    #face[data-mood="curious"] .dog-art { transform:rotate(-7deg); }
+    #face[data-mood="curious"] .brow-right { transform:translateY(-70%) rotate(-12deg); }
+    #face[data-mood="curious"] .eye-right { top:37%; height:17%; }
+    #face[data-mood="sleepy"] .eye { top:46%; width:11%; height:2.5%; border-radius:10px; animation:none; }
+    #face[data-mood="sleepy"] .mouth { left:47%; width:6%; height:8%; border:0; background:#49332a; border-radius:50%; }
+    #face[data-mood="sleepy"] .brow { opacity:.5; }
+    #face[data-mood="surprised"] .eye { top:35%; width:12%; height:21%; }
+    #face[data-mood="surprised"] .eye-left { left:27%; } #face[data-mood="surprised"] .eye-right { right:27%; }
+    #face[data-mood="surprised"] .brow { transform:translateY(-70%); }
+    #face[data-mood="surprised"] .mouth { top:67%; left:45%; width:10%; height:13%; border:0; background:#49332a; border-radius:50%; }
+    #face[data-mood="sad"] .eye { top:42%; height:10%; }
+    #face[data-mood="sad"] .brow-left { transform:rotate(-25deg); } #face[data-mood="sad"] .brow-right { transform:rotate(25deg); }
+    #face[data-mood="sad"] .mouth { top:70%; border-bottom:0; border-top:4px solid #49332a; border-radius:50% 50% 0 0; }
+    #face[data-mood="sad"] .ear-left { transform:rotate(23deg); } #face[data-mood="sad"] .ear-right { transform:rotate(-23deg); }
+    #fallback-dot { position:absolute; z-index:8; bottom:8%; right:18%; width:8px; height:8px; border-radius:50%; background:#f0bd94; box-shadow:0 0 12px #f0bd9440; }
+    #face[data-state="listening"]::before { box-shadow:0 0 0 9px #b9ecc610,0 0 0 20px #b9ecc608; }
+    #face[data-state="listening"] .ear-left { transform:rotate(3deg); animation:none; } #face[data-state="listening"] .ear-right { transform:rotate(-3deg); animation:none; }
+    #face[data-state="listening"] .eye { top:38%; height:17%; background:#292421; border:0; animation:none; }
+    #face[data-state="thinking"] .dog-art { animation:head-tilt 1.4s ease-in-out infinite alternate; }
+    #face[data-state="thinking"] .eye { animation:ponder 1s ease-in-out infinite alternate; }
+    #face[data-state="talking"] .mouth { top:66%; left:41%; width:18%; height:13%; background:#49332a; border:0; border-radius:6px 6px 50% 50%; animation:speak .3s ease-in-out infinite alternate; }
+    #face[data-state="talking"][data-mood="happy"] .mouth { left:39%; width:22%; height:14%; }
+    #face[data-state="talking"] .tongue { animation:speak .3s ease-in-out infinite alternate; }
+    #reply { margin:0; min-height:48px; max-width:510px; text-align:center; font-size:17px; line-height:1.55; color:#d1dfd5; overflow-wrap:anywhere; }
     footer { width:100%; display:flex; flex-direction:column; align-items:center; gap:12px; }
-    #talk { width:100%; min-height:72px; border:0; border-radius:24px; background:#c8f5ce; color:#173229; font-size:17px; font-weight:650; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; transition:background .15s,transform .15s; }
+    #talk { width:100%; min-height:68px; border:0; border-radius:22px; background:#c8f5ce; color:#173229; font-size:17px; font-weight:650; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; transition:background .15s,transform .15s; }
     #talk.recording { background:#f0bd94; transform:scale(.985); }
     #talk:disabled { opacity:.55; cursor:wait; }
     #hint { margin:0; color:#91aaa1; text-align:center; font-size:12px; line-height:1.5; }
-    #replay { border:1px solid #b9ecc650; border-radius:14px; padding:10px 18px; background:transparent; color:#c8f5ce; }
+    #replay { border:1px solid #b9ecc650; border-radius:14px; padding:9px 16px; background:transparent; color:#c8f5ce; }
     [hidden] { display:none !important; }
-    @keyframes blink { 0%,43%,47%,100% { transform:scaleY(1); } 45% { transform:scaleY(.08); } }
-    @keyframes ponder { to { transform:translateY(-10px); opacity:.6; } }
-    @keyframes speak { to { transform:scaleY(.45); } }
-    @media (max-height:600px) and (orientation:landscape) { main { max-width:950px; display:grid; grid-template-columns:1fr 1fr; gap:16px 40px; } header { grid-column:1/-1; } .stage { grid-row:2/4; gap:14px; } #face { width:min(30vw,240px); } #reply { align-self:end; } footer { align-self:start; } }
+    @keyframes blink { 0%,43%,47%,100% { transform:scaleY(1); } 45% { transform:scaleY(.1); } }
+    @keyframes ponder { to { transform:translateX(18%); } }
+    @keyframes speak { to { transform:scaleY(.55); } }
+    @keyframes head-tilt { from { transform:rotate(-4deg); } to { transform:rotate(4deg); } }
+    @keyframes wag-left { from { transform:rotate(12deg); } to { transform:rotate(22deg); } }
+    @keyframes wag-right { from { transform:rotate(-12deg); } to { transform:rotate(-22deg); } }
+    @media (orientation:landscape) and (min-width:560px) {
+      main { height:100svh; min-height:0; max-width:1200px; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(220px,.85fr); grid-template-rows:auto minmax(0,1fr) auto; gap:12px 28px; padding-top:max(14px,env(safe-area-inset-top)); padding-bottom:max(14px,env(safe-area-inset-bottom)); }
+      header { grid-column:1/-1; }
+      .stage { grid-column:1; grid-row:2/4; min-height:0; gap:4px; }
+      #face { width:min(100%,calc((100svh - 100px)*1.08),520px); flex-shrink:0; }
+      #reply { grid-column:2; grid-row:2; align-self:center; text-align:left; min-height:0; max-height:100%; overflow-y:auto; font-size:clamp(16px,2.2vw,23px); padding:4px 0; }
+      footer { grid-column:2; grid-row:3; gap:9px; align-self:end; }
+      #talk { min-height:60px; border-radius:19px; }
+      #hint { font-size:11px; }
+    }
+    @media (orientation:landscape) and (max-height:330px) {
+      main { gap:7px 20px; padding-top:10px; padding-bottom:10px; }
+      header { font-size:10px; } .brand { font-size:14px; }
+      #face { width:min(100%,calc((100svh - 75px)*1.08)); }
+      #talk { min-height:48px; } #reply { font-size:16px; }
+    }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
   </style>
 </head>
 <body>
 <main>
   <header><span class="brand">VIDUR</span><span>YOUR DESK COMPANION</span></header>
-  <section class="stage" aria-label="Vidur's face">
-    <p id="status" role="status">Here with you</p>
-    <button id="face" data-state="idle" aria-label="Tap to wake Vidur's audio and keep the screen on">
-      <span class="eye"></span><span class="eye"></span><span class="mouth"></span>
+  <section class="stage" aria-label="Vidur the dog's face">
+    <p id="status" role="status">Tap face to speak</p>
+    <button id="face" data-state="idle" data-mood="idle" aria-label="Dog face. Tap to speak" aria-pressed="false">
+      <span class="dog-art" aria-hidden="true">
+        <span class="ear ear-left"></span><span class="ear ear-right"></span>
+        <span class="dog-head"></span><span class="blaze"></span>
+        <span class="brow brow-left"></span><span class="brow brow-right"></span>
+        <span class="eye eye-left"></span><span class="eye eye-right"></span>
+        <span class="muzzle"></span><span class="nose"></span><span class="mouth"></span>
+        <span class="tongue"></span>
+        <span class="cheek cheek-left"></span><span class="cheek cheek-right"></span>
+      </span>
+      <span id="fallback-dot" hidden role="img" aria-label="Ollama answered locally" title="Ollama answered locally"></span>
     </button>
   </section>
   <p id="reply" aria-live="polite">A little company for your day.</p>
   <footer>
     <button id="replay" hidden>Play reply</button>
     <button id="talk" aria-label="Hold to talk to Vidur">Hold to talk</button>
-    <p id="hint">Tap my face once, then hold the button while you speak.</p>
+    <p id="hint">Tap my face to start. Tap again to send. Or hold the button.</p>
   </footer>
 </main>
 <script>
@@ -66,41 +145,67 @@
   const reply = document.querySelector('#reply');
   const hint = document.querySelector('#hint');
   const replay = document.querySelector('#replay');
+  const fallbackDot = document.querySelector('#fallback-dot');
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   let audioContext, wakeLock, recorder, captureTimer, lastAudioUrl;
-  let held = false, preparing = false, busy = false, discard = false, activated = false;
+  let held = false, preparing = false, busy = false, discard = false;
+  let activated = Boolean(navigator.standalone || window.matchMedia?.('(display-mode: standalone)')?.matches);
+  let wakeLockPending = false;
+  let captureMode = 'hold';
   let lastTouch = 0;
+  let lastFaceTouch = 0;
 
   function state(name, label) {
     face.dataset.state = name;
-    status.textContent = label;
+    const mood = face.dataset.mood;
+    const showMood = ['happy', 'curious', 'sleepy', 'surprised', 'sad'].includes(mood)
+      && (name === 'talking' || (name === 'idle' && label === 'Here with you'));
+    const displayLabel = label === 'Here with you' ? 'Tap face to speak' : label;
+    status.textContent = showMood ? `${displayLabel} · ${mood[0].toUpperCase() + mood.slice(1)}` : displayLabel;
+    const action = name === 'listening' ? 'Tap again to send.' : busy ? 'Please wait.' : 'Tap to speak.';
+    face.setAttribute('aria-label', `${showMood ? mood + ' ' : ''}dog face. ${action}`);
+    face.setAttribute('aria-pressed', name === 'listening' ? 'true' : 'false');
     talk.classList.toggle('recording', name === 'listening');
     talk.textContent = name === 'listening' ? 'Release to send' : 'Hold to talk';
     talk.disabled = busy;
   }
   async function keepAwake() {
-    if (!activated || document.visibilityState !== 'visible' || wakeLock || !navigator.wakeLock) return;
+    if (!activated || document.visibilityState !== 'visible' || wakeLock || wakeLockPending || !navigator.wakeLock) return;
+    wakeLockPending = true;
     try {
       wakeLock = await navigator.wakeLock.request('screen');
       wakeLock.addEventListener('release', () => { wakeLock = null; });
     } catch (_) { /* Wake lock is optional, for example in low-power mode. */ }
+    finally { wakeLockPending = false; }
   }
   async function activate() {
     activated = true;
-    if (AudioContextClass) {
-      audioContext ||= new AudioContextClass();
-      await audioContext.resume();
-    }
     void keepAwake();
+    if (AudioContextClass) {
+      if (!audioContext || audioContext.state === 'closed') audioContext = new AudioContextClass();
+      await resumeAudio();
+    }
+  }
+  async function resumeAudio() {
+    let timer;
+    try {
+      await Promise.race([
+        audioContext.resume(),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Audio did not wake up. Tap the face again.')), 3000); })
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
   function fail(message) {
     busy = false;
     state('idle', 'Let’s try that again');
+    status.textContent = message;
     hint.textContent = message;
   }
   async function playReply(url) {
     if (!audioContext) throw new Error('Tap Play reply to enable audio.');
-    await audioContext.resume();
+    await resumeAudio();
     const response = await fetch(url, { cache:'no-store' });
     if (!response.ok) throw new Error('The reply audio is unavailable.');
     const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
@@ -124,25 +229,28 @@
       if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Please try again.');
       reply.textContent = result.reply;
       lastAudioUrl = result.audio_url;
-      face.dataset.mood = result.mood;
+      const mood = ['happy', 'curious', 'sleepy', 'surprised', 'sad'].includes(result.mood) ? result.mood : 'curious';
+      face.dataset.mood = mood;
+      fallbackDot.hidden = result.provider !== 'Ollama';
       hint.textContent = `${result.provider} · Here with you`;
       try {
         await playReply(lastAudioUrl);
       } catch (_) {
         replay.hidden = false;
-        hint.textContent = 'Tap Play reply to hear me.';
+        hint.textContent = 'Tap my face or Play reply to hear me.';
       }
       busy = false;
-      state('idle', 'Here with you');
+      state('idle', replay.hidden ? 'Here with you' : 'Tap my face to hear the reply');
     } catch (error) {
       fail(error.name === 'AbortError' ? 'That took too long. Please try again.' : error.message);
     } finally {
       clearTimeout(timeout);
     }
   }
-  async function startCapture() {
+  async function startCapture(mode = 'hold') {
     if (busy || preparing || held) return;
     held = true;
+    captureMode = mode;
     preparing = true;
     discard = false;
     replay.hidden = true;
@@ -177,13 +285,13 @@
         void sendRecording(blob);
       };
       current.start();
-      state('listening', 'Listening');
-      hint.textContent = 'Release to send · up to 30 seconds';
+      state('listening', captureMode === 'tap' ? 'Listening · Tap again to send' : 'Listening');
+      hint.textContent = captureMode === 'tap' ? 'Tap my face again to send · up to 30 seconds' : 'Release to send · up to 30 seconds';
       captureTimer = setTimeout(() => finishCapture(), 30000);
     } catch (error) {
       stream?.getTracks().forEach(track => track.stop());
       held = false;
-      fail(error.name === 'NotAllowedError' ? 'Allow microphone access in Safari, then hold the button again.' : error.message);
+      fail(error.name === 'NotAllowedError' ? 'Allow microphone access in Safari, then tap my face again.' : error.message);
     } finally {
       preparing = false;
     }
@@ -198,22 +306,36 @@
       recorder.stop();
     } else if (preparing) {
       state('idle', 'Here with you');
-      hint.textContent = 'After allowing the microphone, hold the button again.';
+      hint.textContent = 'After allowing the microphone, tap my face again.';
     }
   }
-  face.addEventListener('click', () => {
-    void activate().then(() => { hint.textContent = 'Ready. Hold the button while you speak.'; }).catch(() => fail('Tap again to enable audio.'));
+  function tapFace() {
+    if (busy) return;
+    if (held && captureMode === 'tap') { finishCapture(); return; }
+    if (held || preparing) return;
+    if (!replay.hidden && lastAudioUrl) { void replayReply(); return; }
+    face.classList.add('awake');
+    void startCapture('tap');
+  }
+  face.addEventListener('touchend', event => {
+    event.preventDefault();
+    lastFaceTouch = Date.now();
+    tapFace();
+  }, { passive:false });
+  face.addEventListener('click', event => {
+    if (event.detail !== 0 && Date.now() - lastFaceTouch < 800) return;
+    tapFace();
   });
   talk.addEventListener('touchstart', event => {
     event.preventDefault(); lastTouch = Date.now(); void startCapture();
   }, { passive:false });
-  window.addEventListener('touchend', () => { if (held) finishCapture(); });
-  window.addEventListener('touchcancel', () => finishCapture(true));
+  window.addEventListener('touchend', () => { if (held && captureMode === 'hold') finishCapture(); });
+  window.addEventListener('touchcancel', () => { if (captureMode === 'hold') finishCapture(true); });
   talk.addEventListener('mousedown', event => {
     if (event.button !== 0 || Date.now() - lastTouch < 800) return;
     event.preventDefault(); void startCapture();
   });
-  window.addEventListener('mouseup', () => { if (held) finishCapture(); });
+  window.addEventListener('mouseup', () => { if (held && captureMode === 'hold') finishCapture(); });
   talk.addEventListener('keydown', event => {
     if ([' ', 'Enter'].includes(event.key)) { event.preventDefault(); if (!event.repeat) void startCapture(); }
   });
@@ -221,18 +343,21 @@
     if ([' ', 'Enter'].includes(event.key)) { event.preventDefault(); finishCapture(); }
   });
   talk.addEventListener('contextmenu', event => event.preventDefault());
-  replay.addEventListener('click', async () => {
+  async function replayReply() {
     if (busy || !lastAudioUrl) return;
     busy = true;
     replay.hidden = true;
     try { await activate(); await playReply(lastAudioUrl); }
     catch (_) { replay.hidden = false; hint.textContent = 'Audio could not play. Try again.'; }
     finally { busy = false; state('idle', 'Here with you'); }
-  });
-  window.addEventListener('blur', () => finishCapture(true));
+  }
+  replay.addEventListener('click', replayReply);
+  window.addEventListener('blur', () => { if (!preparing || captureMode !== 'tap') finishCapture(true); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) finishCapture(true); else void keepAwake();
   });
+  window.addEventListener('pageshow', () => { void keepAwake(); });
+  if (activated) void keepAwake();
 })();
 </script>
 </body>

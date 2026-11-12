@@ -6,15 +6,26 @@ Read `AGENTS.md` at the repo root first. All paths below are relative to `desk-c
 
 ## Current state of the code
 
-The code is still the original scaffold. It uses a pygame face and a spacebar push-to-talk, and it assumes OpenAI:
+The Mac serves the iPhone interface over trusted HTTPS on port 8443. Local
+faster-whisper transcribes recordings; Claude answers with an Ollama fallback;
+Edge TTS speaks replies with a local macOS voice fallback.
 
-- `companion/config.py` reads `OPENAI_API_KEY`, `OPENAI_MODEL`, and `STT_PROVIDER=openai`.
-- `companion/main.py` builds `Brain` and `SpeechToText`, which both need `OPENAI_API_KEY` and crash without it.
-- `companion/stt.py` calls the OpenAI Whisper API.
-- `.env.example` still lists the OpenAI settings.
-- `requirements.txt` is already updated for the target stack.
+The phone shows an expressive dog with five moods. Tap the face to start a
+recording and tap again to send, or use the hold-to-talk button. In landscape,
+the dog is on the left and replies and controls are on the right.
 
-Phases 1 to 4 below replace this with the target design. Keep `companion/main.py` working as a desktop loop; the phone web page is added alongside it.
+The interface can be installed through Safari's Share, Add to Home Screen,
+Open as Web App. Its manifest and dog icons are served from `/app/`. The app
+requests a screen wake lock while it is visible; keep the phone unlocked and
+Vidur open on the charging stand.
+
+Conversation history holds the last 12 turns in RAM. Remembered personal facts
+are stored locally in ignored `data/profile.json` and loaded after restart.
+Development mode uses canned replies and a separate `data/profile.dev.json`.
+
+Start the live server with `VIDUR_ENV=prod scripts/run.sh`. Automatic startup
+at Mac login is still the Phase 4 step below. The pygame desktop loop remains
+available alongside the phone interface.
 
 ---
 
