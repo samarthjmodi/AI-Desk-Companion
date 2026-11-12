@@ -10,6 +10,15 @@ cd "$REPO_DIR"
 git pull --ff-only
 "$PROJECT_DIR/.venv/bin/python" -m pip install -r "$PROJECT_DIR/requirements.txt"
 
+# launchd owns the server after Phase 4. Restart that job rather than racing
+# its KeepAlive policy with a second manually launched process.
+SERVICE="gui/$(id -u)/com.vidur.server"
+if [[ "$(uname -s)" == Darwin ]] && launchctl print "$SERVICE" >/dev/null 2>&1; then
+  launchctl kickstart -k "$SERVICE"
+  echo "Restarted the managed Vidur service."
+  exit 0
+fi
+
 if [[ -f "$PID_FILE" ]]; then
   server_pid="$(cat "$PID_FILE")"
   if [[ "$server_pid" =~ ^[0-9]+$ ]] && kill -0 "$server_pid" 2>/dev/null; then

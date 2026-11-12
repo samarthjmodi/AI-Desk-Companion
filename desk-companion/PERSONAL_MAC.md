@@ -24,7 +24,7 @@ are stored locally in ignored `data/profile.json` and loaded after restart.
 Development mode uses canned replies and a separate `data/profile.dev.json`.
 
 Start the live server with `VIDUR_ENV=prod scripts/run.sh`. Automatic startup
-at Mac login is still the Phase 4 step below. The pygame desktop loop remains
+at Mac login is configured by the Phase 4 installer below. The pygame desktop loop remains
 available alongside the phone interface.
 
 ---
@@ -152,9 +152,22 @@ available alongside the phone interface.
 1. New `deploy/com.vidur.server.plist`: a launch agent that runs `scripts/run.sh` with `VIDUR_ENV=prod`, with `RunAtLoad` and `KeepAlive` on, and logs written to `~/Library/Logs/vidur.log`. Install it:
 
    ```bash
-   cp deploy/com.vidur.server.plist ~/Library/LaunchAgents/
-   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.vidur.server.plist
+   .venv/bin/python scripts/install_launch_agent.py
    ```
+
+   The installer expands the template to absolute paths for this Mac, stops a
+   manually running copy, and loads the per-user launch agent without sudo.
+   The service keeps the Mac awake on AC power while Vidur runs; keep the Mac
+   plugged in with its lid open. The display can still sleep.
+
+   Service controls:
+
+   ```bash
+   launchctl print gui/$(id -u)/com.vidur.server
+   launchctl kickstart -k gui/$(id -u)/com.vidur.server
+   ```
+
+   `scripts/update.sh` detects the managed service and restarts it through launchd.
 
 2. The owner, on the iPhone:
    - Turns on Guided Access (Settings, Accessibility, Guided Access), opens the page, and triple-clicks the side button to lock the phone to Vidur.
