@@ -46,7 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Response(audio_bytes, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
     @app.post("/api/presence")
-    async def presence(request: Request) -> dict[str, bool]:
+    async def presence(request: Request) -> dict[str, Any]:
         # Stream directly into bounded memory; multipart upload spooling is avoided.
         if request.headers.get("content-type", "").split(";")[0] != "image/jpeg":
             raise HTTPException(415, "Send a JPEG camera frame.")
@@ -56,8 +56,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 raise HTTPException(413, "Camera frame is too large.")
             image.extend(chunk)
         try:
-            present = await run_in_threadpool(app.state.presence.detect, bytes(image))
-            return {"present": present}
+            result = await run_in_threadpool(app.state.presence.analyze, bytes(image))
+            return result
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
         except Exception:

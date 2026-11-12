@@ -1,4 +1,4 @@
-/* Camera frames go only to the local Vidur Mac; no storage or identity matching. */
+/* Local anonymous face comparison. Descriptors live only in this camera session. */
 (() => {
   class PresenceGate {
     constructor() { this.reset(); this.lastGreeting = -Infinity; }
@@ -19,10 +19,82 @@
     }
   }
 
+  class FaceTracker {
+    constructor() { this.reset(); }
+    reset() { this.people = new Map(); this.nextId = 0; }
+    update(features, now) {
+      for (const [id, person] of this.people) if (now - person.seen > 300000) this.people.delete(id);
+      const ids = [];
+      let uncertain = false;
+      for (const raw of features.slice(0, 4)) {
+        if (!Array.isArray(raw) || raw.length !== 128 || !raw.every(Number.isFinite)) { uncertain = true; continue; }
+        const norm = Math.hypot(...raw);
+        if (norm < 0.001) { uncertain = true; continue; }
+        const vector = raw.map(value => value / norm);
+        let bestId, bestScore = -1;
+        for (const [id, person] of this.people) {
+          const score = Math.max(...person.samples.map(sample => sample.reduce((sum, value, i) => sum + value * vector[i], 0)));
+          if (score > bestScore) { bestScore = score; bestId = id; }
+        }
+        if (bestScore >= 0.363) {
+          // Avoid matching two detections to the same visitor within one frame.
+          if (ids.includes(bestId)) { uncertain = true; continue; }
+          const person = this.people.get(bestId);
+          person.seen = now;
+          if (bestScore >= 0.6) {
+            // Retain an anchor and two recent high-confidence views.
+            if (person.samples.length === 3) person.samples.splice(1, 1);
+            person.samples.push(vector);
+          }
+          ids.push(bestId);
+        } else if (bestScore > 0.32) {
+          // Borderline comparisons should not announce a new person.
+          uncertain = true;
+        } else {
+          if (this.people.size >= 16) {
+            const oldest = [...this.people].filter(([id]) => !ids.includes(id)).sort((a,b) => a[1].seen-b[1].seen)[0];
+            if (!oldest) { uncertain = true; continue; }
+            this.people.delete(oldest[0]);
+          }
+          const id = ++this.nextId;
+          this.people.set(id, {samples:[vector], seen:now});
+          ids.push(id);
+        }
+      }
+      return {ids, uncertain};
+    }
+  }
+
+  class VisitorGreetings {
+    constructor() { this.tracker = new FaceTracker(); this.lastGreeting = -Infinity; this.reset(); }
+    reset() { this.tracker.reset(); this.gates = new Map(); }
+    interrupt() {
+      for (const gate of this.gates.values()) { gate.hits = 0; gate.absentSince = null; }
+    }
+    observe(features, present, now, idle) {
+      const {ids, uncertain} = this.tracker.update(features, now);
+      for (const id of this.gates.keys()) if (!this.tracker.people.has(id)) this.gates.delete(id);
+      for (const id of ids) if (!this.gates.has(id)) this.gates.set(id, new PresenceGate());
+      let greeting = false;
+      for (const [id, gate] of this.gates) {
+        if (!ids.includes(id) && (uncertain || (present && !ids.length))) {
+          gate.hits = 0; gate.absentSince = null;
+          continue;
+        }
+        const ready = idle && !greeting && now - this.lastGreeting >= 8000;
+        if (gate.observe(ids.includes(id), now, ready)) {
+          greeting = true;
+          this.lastGreeting = now;
+        }
+      }
+      return greeting;
+    }
+  }
+
   class PresenceCamera {
     constructor({button, label, video, canvas, isBusy, greet, activate}) {
       Object.assign(this, {button, label, video, canvas, isBusy, greet, activate});
-      this.gate = new PresenceGate();
+      this.gate = new VisitorGreetings();
       this.session = 0;
       this.running = false;
       this.starting = false;
@@ -95,19 +167,20 @@
           if (!response.ok) throw new Error('Local face detection unavailable');
           const result = await response.json();
           if (session !== this.session) return;
-          this.label.textContent = result.present ? 'Camera on · face detected' : 'Camera on · looking for a face';
-          if (this.gate.observe(result.present === true, performance.now(), !this.isBusy())) await this.greet(() => session === this.session);
+          const features = Array.isArray(result.faces) ? result.faces : [];
+          this.label.textContent = result.present ? (features.length ? `Camera on · ${features.length === 1 ? 'face detected' : features.length + ' faces detected'}` : 'Camera on · look toward the camera') : 'Camera on · looking for a face';
+          if (this.gate.observe(features, result.present === true, performance.now(), !this.isBusy())) await this.greet(() => session === this.session);
         } else {
-          this.gate.hits = 0; this.gate.absentSince = null;
+          this.gate.interrupt();
         }
       } catch (_) {
         if (session !== this.session) return;
         // A failed lookup must never count as a confirmed absence.
-        this.gate.hits = 0; this.gate.absentSince = null;
+        this.gate.interrupt();
         this.label.textContent = 'Camera on · cannot reach face detector, retrying';
       }
       if (this.running && session === this.session) this.timer = setTimeout(() => void this.poll(session), 1000);
     }
   }
-  window.VidurPresence = {PresenceGate, PresenceCamera};
+  window.VidurPresence = {PresenceGate, FaceTracker, VisitorGreetings, PresenceCamera};
 })();

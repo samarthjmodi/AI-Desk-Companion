@@ -188,7 +188,9 @@ available alongside the phone interface.
 ## Optional camera presence greetings
 
 Implemented after Phase 4. Uses Apple's local Vision framework on this Mac;
-update the virtual environment from `requirements.txt` before restarting.
+update the virtual environment from `requirements.txt`, then run
+`.venv/bin/python scripts/setup_face_model.py` before restarting. The public
+comparison model lives in ignored `data/models/`; no visitor photos are stored.
 No extra API key, image storage, or cloud vision calls are needed.
 
 **Owner check on the iPhone:**
@@ -199,11 +201,18 @@ No extra API key, image storage, or cloud vision calls are needed.
    “Hi there! Good to see you.” Keep sitting there: it should not repeat.
 3. Leave the camera's view for at least 15 seconds. Return after at least one
    minute since the greeting: it should greet you again.
-4. Talk normally using the face or hold button. Greetings should not interrupt.
-5. Tap **Disable camera**: the preview and camera activity should stop. Enable
+4. Have another person replace you or join you in view, without leaving an
+   empty scene for 15 seconds. They should receive their own greeting after
+   two stable detections, with at least eight seconds between hellos. Moving
+   your head should not be treated as a new visitor. Comparisons are temporary
+   and anonymous, with a separate one-minute cooldown per visitor.
+5. Talk normally using the face or hold button. Greetings should not interrupt.
+6. Tap **Disable camera**: the preview and camera activity should stop. Enable
    it again, then switch apps or lock the phone: capture should stop and remain
    off until you enable it again.
 
 These physical camera, audio, and permission checks require the owner; automated
 coverage checks presence timing, invalid/oversized frames, greeting audio
-isolation, permission denial/cancellation, background shutdown, and failures.
+isolation, new versus returning visitors, multiple faces, ambiguous comparisons,
+bounded temporary comparison memory, permission denial/cancellation, background
+shutdown, and failures.

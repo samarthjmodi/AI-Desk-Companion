@@ -207,16 +207,25 @@ and allow the front camera. The preview and “Camera on” label show when it i
 active. Face presence is detected on the personal Mac with Apple's Vision
 framework: small JPEG snapshots travel over the existing local HTTPS connection
 about once per second. Images are processed in bounded memory, never saved or
-sent to Claude. This detects any face; it does not identify people.
+sent to Claude. Anonymous face descriptors return to the phone for temporary
+comparison; they are not assigned names or saved to a database. Descriptors are
+forgotten when the camera stops, and inactive comparisons expire after five minutes.
 
-Vidur says “Hi there! Good to see you.” after two face detections. It waits for
-15 seconds of confirmed absence before rearming and allows at most one greeting
-per minute in the current page session. Greetings wait while you record, receive,
-or replay an answer. No Claude request is needed; the normal voice service
+Vidur says “Hi there! Good to see you.” after seeing the same visitor in two
+frames. A different visitor can get a greeting even while you remain in view,
+with eight seconds between greetings. Each visitor has a separate one-minute
+cooldown and must be absent for 15 seconds before being greeted again. Greetings
+wait while you record, receive, or replay an answer. Face comparison is approximate;
+look toward the camera in good light for the most reliable results. Up to four
+faces are compared per frame. No Claude request is needed; the normal voice service
 synthesizes the fixed greeting once per server run and caches its audio in RAM.
 
 Tap **Disable camera** to stop capture. Switching apps, locking the phone, or
 leaving the page also stops capture; tap **Enable camera** when you return.
 Camera access starts off after every page load. Keep your face reasonably lit
 and in view of the front camera. Face detection currently requires macOS;
-install updated dependencies with `pip install -r requirements.txt`.
+install updated dependencies with `pip install -r requirements.txt`, then run
+`.venv/bin/python scripts/setup_face_model.py` from `desk-companion/` once. This
+downloads the public SFace model (37 MB) into ignored `data/models/` and verifies
+its SHA-256 before installing. The model is [Apache-2.0 licensed](desk-companion/licenses/SFACE-LICENSE.txt);
+see the [OpenCV SFace model](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface).
