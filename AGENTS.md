@@ -4,6 +4,8 @@ This repo is "Vidur", an AI desk companion. The Python project is in `desk-compa
 
 If you are running on the personal Mac, follow [`desk-companion/PERSONAL_MAC.md`](desk-companion/PERSONAL_MAC.md) step by step. It replaces the Raspberry Pi instructions in `desk-companion/README.md`, which are out of date.
 
+[`PLAN.md`](PLAN.md) is the overall design across the work laptop, the personal Mac, and the iPhone. Read it for background. It assumes code is written on the work laptop; where it and `PERSONAL_MAC.md` differ on what to do on the personal Mac, follow `PERSONAL_MAC.md`.
+
 ## Ground rules
 
 - Never ask for, print, log, or write `ANTHROPIC_API_KEY`. The owner types it into `desk-companion/.env` by hand.
