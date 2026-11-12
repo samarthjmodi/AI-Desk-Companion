@@ -5,13 +5,15 @@ import threading
 from typing import Any
 from uuid import uuid4
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
 from companion.config import ROOT, Settings, load_settings
 from companion.llm import Brain
 from companion.memory import Memory
+from companion.presence import FacePresence, MAX_FRAME_BYTES
 from companion.stt import SpeechToText
 from companion.tts import TextToSpeech
 
@@ -28,6 +30,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.tts = TextToSpeech(settings)
     app.state.reply_audio = b""
     conversation_lock = threading.Lock()
+    app.state.presence = FacePresence()
+    greeting_lock = threading.Lock()
+    greeting_audio = b""
 
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:
@@ -39,6 +44,37 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not audio_bytes:
             raise HTTPException(404, "No reply has been spoken yet.")
         return Response(audio_bytes, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/presence")
+    async def presence(request: Request) -> dict[str, bool]:
+        # Stream directly into bounded memory; multipart upload spooling is avoided.
+        if request.headers.get("content-type", "").split(";")[0] != "image/jpeg":
+            raise HTTPException(415, "Send a JPEG camera frame.")
+        image = bytearray()
+        async for chunk in request.stream():
+            if len(image) + len(chunk) > MAX_FRAME_BYTES:
+                raise HTTPException(413, "Camera frame is too large.")
+            image.extend(chunk)
+        try:
+            present = await run_in_threadpool(app.state.presence.detect, bytes(image))
+            return {"present": present}
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        except Exception:
+            raise HTTPException(503, "Local face detector is unavailable.") from None
+
+    @app.get("/api/presence/greeting", include_in_schema=False)
+    def presence_greeting() -> Response:
+        nonlocal greeting_audio
+        with greeting_lock:
+            if not greeting_audio:
+                try:
+                    greeting_audio = app.state.tts.synthesize_for_browser("Hi there! Good to see you.")
+                    if not greeting_audio:
+                        raise RuntimeError("Empty greeting")
+                except Exception:
+                    raise HTTPException(502, "Greeting audio is unavailable.") from None
+        return Response(greeting_audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
     @app.post("/api/talk")
     def talk(audio: UploadFile = File(...)) -> dict[str, Any]:

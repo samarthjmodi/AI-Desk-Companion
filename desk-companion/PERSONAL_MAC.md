@@ -183,3 +183,27 @@ available alongside the phone interface.
 1. Edit code on whichever machine you're using, test with `VIDUR_ENV=dev`, commit, and push.
 2. On this Mac, run `scripts/update.sh`.
 3. On the iPhone, pull down to refresh the page and talk.
+
+
+## Optional camera presence greetings
+
+Implemented after Phase 4. Uses Apple's local Vision framework on this Mac;
+update the virtual environment from `requirements.txt` before restarting.
+No extra API key, image storage, or cloud vision calls are needed.
+
+**Owner check on the iPhone:**
+
+1. Refresh Vidur, then tap **Enable camera** and allow camera access. A small
+   front-camera preview and “Camera on” status should appear.
+2. Face the phone in good light. After two detections Vidur should say
+   “Hi there! Good to see you.” Keep sitting there: it should not repeat.
+3. Leave the camera's view for at least 15 seconds. Return after at least one
+   minute since the greeting: it should greet you again.
+4. Talk normally using the face or hold button. Greetings should not interrupt.
+5. Tap **Disable camera**: the preview and camera activity should stop. Enable
+   it again, then switch apps or lock the phone: capture should stop and remain
+   off until you enable it again.
+
+These physical camera, audio, and permission checks require the owner; automated
+coverage checks presence timing, invalid/oversized frames, greeting audio
+isolation, permission denial/cancellation, background shutdown, and failures.

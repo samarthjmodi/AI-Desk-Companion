@@ -14,3 +14,4 @@ PyYAML>=6.0
 python-dotenv>=1.0
 httpx>=0.27
 emoji>=2.14,<3
+pyobjc-framework-Vision>=10,<13; sys_platform == "darwin"  # local Apple face detection

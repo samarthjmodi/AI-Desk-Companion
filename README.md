@@ -199,3 +199,24 @@ transcription, provider, and voice check, run `.venv/bin/python scripts/check_se
 
 Vidur's source code is available under the [MIT License](LICENSE).
 Third-party dependencies and models retain their respective licenses.
+
+## Camera greetings
+
+On the iPhone, keep Vidur open and unlocked on the stand, tap **Enable camera**,
+and allow the front camera. The preview and “Camera on” label show when it is
+active. Face presence is detected on the personal Mac with Apple's Vision
+framework: small JPEG snapshots travel over the existing local HTTPS connection
+about once per second. Images are processed in bounded memory, never saved or
+sent to Claude. This detects any face; it does not identify people.
+
+Vidur says “Hi there! Good to see you.” after two face detections. It waits for
+15 seconds of confirmed absence before rearming and allows at most one greeting
+per minute in the current page session. Greetings wait while you record, receive,
+or replay an answer. No Claude request is needed; the normal voice service
+synthesizes the fixed greeting once per server run and caches its audio in RAM.
+
+Tap **Disable camera** to stop capture. Switching apps, locking the phone, or
+leaving the page also stops capture; tap **Enable camera** when you return.
+Camera access starts off after every page load. Keep your face reasonably lit
+and in view of the front camera. Face detection currently requires macOS;
+install updated dependencies with `pip install -r requirements.txt`.

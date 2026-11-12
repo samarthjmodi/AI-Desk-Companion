@@ -88,6 +88,11 @@
     #talk:disabled { opacity:.55; cursor:wait; }
     #hint { margin:0; color:#91aaa1; text-align:center; font-size:12px; line-height:1.5; }
     #replay { border:1px solid #b9ecc650; border-radius:14px; padding:9px 16px; background:transparent; color:#c8f5ce; }
+    #camera-controls { display:flex; align-items:center; gap:10px; width:100%; }
+    #camera-toggle { flex-shrink:0; padding:8px 10px; border:1px solid #b9ecc650; border-radius:12px; background:transparent; color:#c8f5ce; font-size:12px; }
+    #camera-toggle[aria-pressed="true"] { background:#b9ecc620; }
+    #camera-status { font-size:10px; color:#91aaa1; line-height:1.35; }
+    #camera-preview { width:48px; height:36px; object-fit:cover; border-radius:6px; transform:scaleX(-1); }
     [hidden] { display:none !important; }
     @keyframes blink { 0%,43%,47%,100% { transform:scaleY(1); } 45% { transform:scaleY(.1); } }
     @keyframes ponder { to { transform:translateX(18%); } }
@@ -134,12 +139,19 @@
   </section>
   <p id="reply" aria-live="polite">A little company for your day.</p>
   <footer>
+    <div id="camera-controls">
+      <button id="camera-toggle" aria-pressed="false">Enable camera</button>
+      <video id="camera-preview" muted playsinline autoplay hidden aria-label="Front camera preview"></video>
+      <span id="camera-status" role="status">Camera off · face detection on your Mac, no images saved</span>
+    </div>
+    <canvas id="camera-frame" hidden></canvas>
     <nav id="sources" aria-label="Sources for this reply" hidden></nav>
     <button id="replay" hidden>Play reply</button>
     <button id="talk" aria-label="Hold to talk to Vidur">Hold to talk</button>
     <p id="hint">Tap my face to start. Tap again to send. Or hold the button.</p>
   </footer>
 </main>
+<script src="/app/presence.js"></script>
 <script>
 (() => {
   const face = document.querySelector('#face');
@@ -207,12 +219,13 @@
     status.textContent = message;
     hint.textContent = message;
   }
-  async function playReply(url) {
+  async function playReply(url, stillActive = () => true) {
     if (!audioContext) throw new Error('Tap Play reply to enable audio.');
     await resumeAudio();
     const response = await fetch(url, { cache:'no-store' });
     if (!response.ok) throw new Error('The reply audio is unavailable.');
     const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
+    if (!stillActive()) return;
     const source = audioContext.createBufferSource();
     source.buffer = buffer;
     source.connect(audioContext.destination);
@@ -375,6 +388,28 @@
     if (document.hidden) finishCapture(true); else void keepAwake();
   });
   window.addEventListener('pageshow', () => { void keepAwake(); });
+  if (window.VidurPresence) new window.VidurPresence.PresenceCamera({
+    button:document.querySelector('#camera-toggle'), label:document.querySelector('#camera-status'),
+    video:document.querySelector('#camera-preview'), canvas:document.querySelector('#camera-frame'),
+    isBusy:() => busy || held || preparing || !replay.hidden,
+    activate,
+    greet:async stillActive => {
+      if (busy || held || preparing || !replay.hidden || !stillActive()) return;
+      busy = true;
+      const previousMood = face.dataset.mood;
+      face.dataset.mood = 'happy';
+      state('thinking', 'Saying hi…');
+      try {
+        await playReply('/api/presence/greeting', stillActive);
+      } catch (_) {
+        if (stillActive()) hint.textContent = 'Hi there! Good to see you.';
+      } finally {
+        busy = false;
+        face.dataset.mood = previousMood;
+        state('idle', 'Here with you');
+      }
+    }
+  });
   if (activated) void keepAwake();
 })();
 </script>
