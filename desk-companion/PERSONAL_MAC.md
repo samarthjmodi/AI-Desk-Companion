@@ -1,0 +1,161 @@
+# Personal Mac runbook
+
+Everything the personal Mac needs to do, in order. The personal Mac runs Vidur's brain: Claude with an Ollama fallback, local speech-to-text, and the voice. The personal iPhone is the face, mic, speaker, and button; it opens one web page served by this Mac over the home Wi-Fi.
+
+Read `AGENTS.md` at the repo root first. All paths below are relative to `desk-companion/` unless they start with `~`.
+
+## Current state of the code
+
+The code is still the original scaffold. It uses a pygame face and a spacebar push-to-talk, and it assumes OpenAI:
+
+- `companion/config.py` reads `OPENAI_API_KEY`, `OPENAI_MODEL`, and `STT_PROVIDER=openai`.
+- `companion/main.py` builds `Brain` and `SpeechToText`, which both need `OPENAI_API_KEY` and crash without it.
+- `companion/stt.py` calls the OpenAI Whisper API.
+- `.env.example` still lists the OpenAI settings.
+- `requirements.txt` is already updated for the target stack.
+
+Phases 1 to 4 below replace this with the target design. Keep `companion/main.py` working as a desktop loop; the phone web page is added alongside it.
+
+---
+
+## Phase 0: Set up this Mac
+
+1. Homebrew. If `brew` is missing, the owner runs the installer (it needs their password), then the two `brew shellenv` lines it prints:
+
+   ```bash
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+   ```
+
+2. Tools:
+
+   ```bash
+   brew install git python@3.12 gh mkcert
+   brew install --cask ollama
+   ```
+
+3. The owner opens the Ollama app once, then:
+
+   ```bash
+   ollama pull llama3.2
+   ```
+
+4. Repo-local git identity, in `~/AI-Desk-Companion`:
+
+   ```bash
+   git config user.name "Samarth Modi"
+   git config user.email "samarthjmodi@gmail.com"
+   ```
+
+5. Python environment, in `~/AI-Desk-Companion/desk-companion`:
+
+   ```bash
+   python3.12 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   cp .env.example .env
+   ```
+
+6. The owner adds `ANTHROPIC_API_KEY=sk-ant-...` to `.env` by hand and sets a monthly spend limit in the Anthropic Console under Settings, Limits.
+
+7. Print the Mac's network name and keep it for Phase 2:
+
+   ```bash
+   echo "$(scutil --get LocalHostName).local"
+   ```
+
+8. The owner confirms the iPhone is on iOS 16 or newer and on the same home Wi-Fi as this Mac, not a guest network.
+
+**Done when:** `ollama run llama3.2 "say hi"` answers, and `python -c "import anthropic, faster_whisper, fastapi, edge_tts"` succeeds inside the venv.
+
+---
+
+## Phase 1: The brain
+
+1. `companion/config.py`: add `VIDUR_ENV` (`dev` or `prod`). `dev` forces a mock brain, a mock transcript, and the macOS `say` voice, with no keys and no network. `prod` uses the real services. Replace the OpenAI settings with the ones in step 7.
+2. `companion/main.py`: start cleanly with no OpenAI key.
+3. New `companion/providers.py`:
+   - `MockProvider`: canned replies that rotate through the moods `happy`, `curious`, `sleepy`, `surprised`, `sad`.
+   - `ClaudeProvider`: the `anthropic` SDK. The system prompt goes in Claude's separate `system` field. The model comes from `CLAUDE_MODEL`, defaulting to the current Claude Haiku model ID from Anthropic's docs.
+   - `OllamaProvider`: the `openai` client pointed at `OLLAMA_BASE_URL`.
+   - `LLM_PROVIDER=hybrid` tries Claude first and falls back to Ollama on a missing key, any error (including running out of credit), or a response slower than `LLM_TIMEOUT_S`.
+   - Every reply reports which provider answered.
+4. `companion/llm.py`: use the router and keep the last 12 turns of memory.
+5. `companion/stt.py`: replace the Whisper API with local `faster-whisper` (`WHISPER_MODEL=base.en`, `int8`, CPU). It must accept both WAV and the `audio/mp4` that iPhone Safari records. Use a mock transcript in dev.
+6. `companion/tts.py`: keep `edge-tts`, and fall back to macOS `say` if it fails.
+7. `.env.example`: `VIDUR_ENV=dev`, `LLM_PROVIDER=hybrid`, `ANTHROPIC_API_KEY=`, `CLAUDE_MODEL=`, `LLM_TIMEOUT_S=8`, `WHISPER_MODEL=base.en`, `OLLAMA_BASE_URL=http://127.0.0.1:11434/v1`, `OLLAMA_MODEL=llama3.2`. Remove every OpenAI key and model line. The owner then copies the new keys into their own `.env`, keeping the Anthropic key.
+8. New `companion/say.py`: `python -m companion.say "hello"` gets one reply, prints it with the provider name, and speaks it.
+9. New `scripts/check_setup.py`: records 2 seconds from the mic, transcribes it, pings Claude and Ollama, speaks one line, and prints pass or fail for each check.
+10. New `scripts/update.sh`: `git pull`, `pip install -r requirements.txt`, and restart the server if it is running.
+11. `.gitignore`: add `certs/`, `data/`, and `*.pem`.
+
+**Done when:**
+
+- `VIDUR_ENV=dev python -m companion.say "hello"` speaks a canned reply with no key.
+- `VIDUR_ENV=prod python -m companion.say "hello"` reports that Claude answered.
+- `ANTHROPIC_API_KEY= VIDUR_ENV=prod python -m companion.say "hello"` reports that Ollama answered.
+
+---
+
+## Phase 2: The iPhone becomes the face
+
+1. New `companion/web.py` with FastAPI:
+   - `GET /` serves `web/index.html`.
+   - `POST /api/talk` accepts the audio upload, transcribes, replies, synthesizes an mp3, and returns `{ "reply", "mood", "provider", "audio_url" }`.
+   - `/static/reply.mp3` is the latest reply.
+2. New `web/index.html`, one file with no build step:
+   - A big CSS face with the moods idle, listening, thinking, and talking.
+   - A full-width hold-to-talk button. Use touch events so holding works on iOS, and mouse events so it also works in a desktop browser.
+   - Record with `MediaRecorder`, using the first supported type among `audio/mp4` and `audio/webm`. Switch to listening on press, post on release, show thinking, then play the returned mp3 and show talking.
+   - Call `navigator.wakeLock.request("screen")` after the first tap. iOS will not play audio until the page has been tapped once.
+3. New `scripts/run.sh`: serves plain HTTP on `localhost:8443` when `VIDUR_ENV=dev`, and HTTPS on `0.0.0.0:8443` when `VIDUR_ENV=prod`. In prod, use the certificate and key that mkcert writes into `certs/`; its file names look like `<name>.local+2.pem` and `<name>.local+2-key.pem`.
+4. Test dev mode in this Mac's browser at `http://localhost:8443`. Commit and push.
+5. Certificate, once:
+
+   ```bash
+   mkcert -install
+   mkdir -p certs && cd certs
+   mkcert "$(scutil --get LocalHostName).local" localhost "$(ipconfig getifaddr en0)"
+   open "$(mkcert -CAROOT)"
+   ```
+
+   The owner AirDrops `rootCA.pem` from the opened folder to the iPhone, installs the profile, then turns on full trust under Settings, General, About, Certificate Trust Settings.
+
+6. `VIDUR_ENV=prod scripts/run.sh`. On the iPhone, the owner opens `https://<mac-name>.local:8443`, taps the face once, allows the mic, and talks.
+
+**Done when:** holding the button on the iPhone and speaking plays Claude's reply from the phone's speaker while the face changes. If the mic prompt never appears, the page is not trusted HTTPS; reinstall the mkcert root and turn on full trust.
+
+---
+
+## Phase 3: Personality
+
+1. `configs/default.yaml`: tell the model to start every reply with exactly one tag: `[happy]`, `[curious]`, `[sleepy]`, `[surprised]`, or `[sad]`. Strip the tag before speaking and return it as `mood`. Cap replies at 1 to 3 sentences and `max_tokens` around 200.
+2. `web/index.html`: give each mood its own eyes and mouth. Show a small dot in a corner when Ollama answered instead of Claude.
+3. New `companion/profile.py`: a `[remember: ...]` tag in a reply saves that fact to `data/profile.json`, which is loaded into the system prompt on startup. Strip the tag before speaking.
+
+**Done when:** the face matches the tone of each reply, and Vidur still knows the owner's name after the server restarts.
+
+---
+
+## Phase 4: Live on the desk
+
+1. New `deploy/com.vidur.server.plist`: a launch agent that runs `scripts/run.sh` with `VIDUR_ENV=prod`, with `RunAtLoad` and `KeepAlive` on, and logs written to `~/Library/Logs/vidur.log`. Install it:
+
+   ```bash
+   cp deploy/com.vidur.server.plist ~/Library/LaunchAgents/
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.vidur.server.plist
+   ```
+
+2. The owner, on the iPhone:
+   - Turns on Guided Access (Settings, Accessibility, Guided Access), opens the page, and triple-clicks the side button to lock the phone to Vidur.
+   - Sets Auto-Lock to Never while testing.
+   - Puts the phone on a stand, on the charger, at the front of the desk.
+
+**Done when:** after logging in to this Mac, the server is already running, and holding the button on the phone gets an answer.
+
+---
+
+## Daily loop
+
+1. Edit code on whichever machine you're using, test with `VIDUR_ENV=dev`, commit, and push.
+2. On this Mac, run `scripts/update.sh`.
+3. On the iPhone, pull down to refresh the page and talk.

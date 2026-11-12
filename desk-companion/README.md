@@ -1,5 +1,7 @@
 # Vidur, an AI Desk Companion
 
+> **The current build runs on a personal Mac and iPhone, not a Raspberry Pi.** Follow [PERSONAL_MAC.md](PERSONAL_MAC.md). The Pi instructions below are out of date.
+
 A push-to-talk desk buddy with an animated face, voice in/out, and an LLM brain.
 
 **Stack (locked):** Python · OpenAI API *or* Ollama · `edge-tts` · pygame face · Raspberry Pi 4 + HDMI screen
