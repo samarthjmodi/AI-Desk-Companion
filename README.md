@@ -12,6 +12,7 @@ tap the face to talk.
 - Landscape layout with the dog on the left and replies and controls on the right.
 - Installable iPhone Home Screen web app with a dog icon and screen wake lock.
 - Claude replies with an automatic local Ollama fallback.
+- Date-aware web retrieval for stocks, weather, news, and explicit lookup requests, with source links.
 - Local speech recognition with faster-whisper; no cloud transcription service.
 - Edge TTS voice with an offline macOS voice fallback.
 - Short replies, with emoji and emoticons filtered before speech.
@@ -98,6 +99,39 @@ a mock transcript, and the local macOS voice, with no API key or cloud requests.
 
 The Whisper model downloads on first use. Cloud replies and Edge TTS need internet
 access; Ollama and the macOS voice provide local fallbacks.
+
+## Information retrieval
+
+Ask questions such as “What was Google's stock price as of yesterday?”, “What is
+the latest news about NASA?”, or “Look up tomorrow's weather in San Francisco.”
+Vidur routes current-information questions to Claude's web search tool using the
+existing Anthropic API key. Ordinary conversation stays on the normal fast path.
+
+Relative dates use `VIDUR_TIMEZONE` (default `America/Los_Angeles`). For stock
+questions, Vidur requests a dated closing price, names the ticker and currency,
+and uses the prior trading session if the requested day was closed. An unspecified
+Google share class defaults to Alphabet Class A (`GOOGL`); ask for `GOOG` to use
+Class C. Stock searches are limited to established financial domains. This is
+web retrieval, not a real-time exchange-price feed.
+
+Cited sources appear as links below the reply and are not read aloud. If a lookup
+fails or returns no cited evidence, Vidur says it could not verify the answer;
+it does not ask the offline model to invent a quote. Retrieved facts are not
+saved in the personal profile.
+
+Optional environment settings (the defaults work without editing `.env`):
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `WEB_SEARCH_ENABLED` | `true` | Enable live lookup requests |
+| `WEB_SEARCH_MAX_USES` | `2` | Search limit per question (clamped to 1–5) |
+| `WEB_SEARCH_TIMEOUT_S` | `45` | Timeout for a lookup request |
+| `VIDUR_TIMEZONE` | `America/Los_Angeles` | Resolve dates such as yesterday |
+
+Anthropic bills web search separately from model tokens: currently $10 per 1,000
+searches. A question can perform more than one search. See [Anthropic's web search
+pricing](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool#usage-and-pricing).
+Development mode remains offline, and local-only Ollama mode cannot perform live lookups.
 
 ## Start automatically at Mac login
 

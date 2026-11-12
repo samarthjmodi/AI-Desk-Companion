@@ -33,6 +33,10 @@ class Settings:
     ptt_gpio: int
     audio_input_device: str | None
     audio_output_device: str | None
+    web_search_enabled: bool = True
+    web_search_max_uses: int = 2
+    web_search_timeout_s: float = 45
+    timezone: str = "America/Los_Angeles"
 
 
 def load_settings(config_path: Path | None = None) -> Settings:
@@ -75,4 +79,8 @@ def load_settings(config_path: Path | None = None) -> Settings:
         ptt_gpio=int(os.getenv("PTT_GPIO", "17")),
         audio_input_device=os.getenv("AUDIO_INPUT_DEVICE") or None,
         audio_output_device=os.getenv("AUDIO_OUTPUT_DEVICE") or None,
+        web_search_enabled=os.getenv("WEB_SEARCH_ENABLED", "true").lower() in {"1", "true", "yes"},
+        web_search_max_uses=max(1, min(5, int(os.getenv("WEB_SEARCH_MAX_USES", "2")))),
+        web_search_timeout_s=float(os.getenv("WEB_SEARCH_TIMEOUT_S", "45")),
+        timezone=os.getenv("VIDUR_TIMEZONE", "America/Los_Angeles"),
     )

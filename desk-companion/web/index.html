@@ -81,6 +81,8 @@
     #face[data-state="talking"] .tongue { animation:speak .3s ease-in-out infinite alternate; }
     #reply { margin:0; min-height:48px; max-width:510px; text-align:center; font-size:17px; line-height:1.55; color:#d1dfd5; overflow-wrap:anywhere; }
     footer { width:100%; display:flex; flex-direction:column; align-items:center; gap:12px; }
+    #sources { width:100%; display:flex; flex-wrap:wrap; gap:6px; max-height:48px; overflow:auto; }
+    #sources a { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#bed9c7; font-size:11px; text-decoration:underline; padding:4px 8px; border:1px solid #b9ecc625; border-radius:10px; }
     #talk { width:100%; min-height:68px; border:0; border-radius:22px; background:#c8f5ce; color:#173229; font-size:17px; font-weight:650; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; transition:background .15s,transform .15s; }
     #talk.recording { background:#f0bd94; transform:scale(.985); }
     #talk:disabled { opacity:.55; cursor:wait; }
@@ -132,6 +134,7 @@
   </section>
   <p id="reply" aria-live="polite">A little company for your day.</p>
   <footer>
+    <nav id="sources" aria-label="Sources for this reply" hidden></nav>
     <button id="replay" hidden>Play reply</button>
     <button id="talk" aria-label="Hold to talk to Vidur">Hold to talk</button>
     <p id="hint">Tap my face to start. Tap again to send. Or hold the button.</p>
@@ -146,6 +149,7 @@
   const hint = document.querySelector('#hint');
   const replay = document.querySelector('#replay');
   const fallbackDot = document.querySelector('#fallback-dot');
+  const sources = document.querySelector('#sources');
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   let audioContext, wakeLock, recorder, captureTimer, lastAudioUrl;
   let held = false, preparing = false, busy = false, discard = false;
@@ -228,6 +232,20 @@
       const result = await response.json();
       if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Please try again.');
       reply.textContent = result.reply;
+      sources.replaceChildren();
+      for (const source of result.sources || []) {
+        try {
+          const url = new URL(source.url);
+          if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) continue;
+          const link = document.createElement('a');
+          link.href = url.href;
+          link.textContent = source.title || url.hostname;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          sources.append(link);
+        } catch (_) { /* Ignore invalid source URLs. */ }
+      }
+      sources.hidden = sources.childElementCount === 0;
       lastAudioUrl = result.audio_url;
       const mood = ['happy', 'curious', 'sleepy', 'surprised', 'sad'].includes(result.mood) ? result.mood : 'curious';
       face.dataset.mood = mood;

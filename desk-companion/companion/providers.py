@@ -8,6 +8,13 @@ from anthropic import Anthropic
 from openai import OpenAI
 
 from companion.config import Settings
+from companion.retrieval import FINANCE_DOMAINS, STOCK_QUESTION, lookup_question, safe_source_url
+
+
+@dataclass(frozen=True)
+class Source:
+    title: str
+    url: str
 
 
 @dataclass(frozen=True)
@@ -15,6 +22,15 @@ class ProviderReply:
     text: str
     provider: str
     mood: str | None = None
+    sources: tuple[Source, ...] = ()
+    searched: bool = False
+
+
+def unavailable_lookup() -> ProviderReply:
+    return ProviderReply(
+        "I couldn't verify that information online right now. Please try again in a moment.",
+        provider="Offline", mood="curious",
+    )
 
 
 class MockProvider:
@@ -53,6 +69,7 @@ class ClaudeProvider:
             max_retries=0,
         )
         self.model = settings.claude_model
+        self.settings = settings
 
     def reply(
         self,
@@ -61,18 +78,48 @@ class ClaudeProvider:
         messages: list[dict[str, str]],
         llm_settings: dict[str, Any],
     ) -> ProviderReply:
-        response = self.client.messages.create(
-            model=self.model,
-            system=system_prompt,
-            max_tokens=int(llm_settings.get("max_tokens", 250)),
-            messages=messages,
+        lookup = bool(llm_settings.get("requires_retrieval"))
+        if lookup and not self.settings.web_search_enabled:
+            return unavailable_lookup()
+        request = dict(
+            model=self.model, system=system_prompt,
+            max_tokens=1200 if lookup else int(llm_settings.get("max_tokens", 200)),
+            messages=list(messages),
         )
-        text = "".join(
-            block.text for block in response.content if getattr(block, "type", None) == "text"
-        ).strip()
+        client = self.client
+        if lookup:
+            client = client.with_options(timeout=self.settings.web_search_timeout_s)
+            request["tools"] = [{"type": "web_search_20250305", "name": "web_search", "max_uses": self.settings.web_search_max_uses}]
+            user_question = messages[-1]["content"]
+            request["messages"][-1] = {"role": "user", "content": lookup_question(user_question)}
+            if STOCK_QUESTION.search(user_question):
+                request["tools"][0]["allowed_domains"] = FINANCE_DOMAINS
+            request["tool_choice"] = {"type": "tool", "name": "web_search"}
+        response = client.messages.create(**request)
+        # Resume a paused server-side search once, preserving all tool blocks.
+        if lookup and response.stop_reason == "pause_turn":
+            request["messages"].append({"role": "assistant", "content": [block.model_dump(exclude_none=True) for block in response.content]})
+            request["tool_choice"] = {"type": "auto"}
+            response = client.messages.create(**request)
+        if lookup and response.stop_reason != "end_turn":
+            return unavailable_lookup()
+        last_tool = -1
+        for index, block in enumerate(response.content):
+            if getattr(block, "type", None) in {"server_tool_use", "web_search_tool_result"}:
+                last_tool = index
+        text_blocks = [block for block in response.content[last_tool + 1:] if getattr(block, "type", None) == "text"]
+        text = " ".join(block.text for block in text_blocks).strip()
+        sources: list[Source] = []
+        for block in text_blocks:
+            for citation in getattr(block, "citations", None) or []:
+                url = getattr(citation, "url", "")
+                if url and safe_source_url(url) and all(source.url != url for source in sources):
+                    sources.append(Source(title=getattr(citation, "title", None) or url, url=url))
+        if lookup and not sources:
+            return unavailable_lookup()
         if not text:
             raise RuntimeError("Claude returned an empty reply")
-        return ProviderReply(text=text, provider="Claude")
+        return ProviderReply(text=text, provider="Claude", sources=tuple(sources[:5]), searched=lookup)
 
 
 class OllamaProvider:
@@ -133,11 +180,19 @@ class ProviderRouter:
         if self.mock is not None:
             return self.mock.reply(**args)
 
+        lookup = bool(llm_settings.get("requires_retrieval"))
         if self.settings.llm_provider == "ollama":
+            if lookup:
+                return unavailable_lookup()
             assert self.ollama is not None
             return self.ollama.reply(**args)
         if self.settings.llm_provider == "claude":
             assert self.claude is not None
+            if lookup:
+                try:
+                    return self.claude.reply(**args)
+                except Exception:
+                    return unavailable_lookup()
             return self.claude.reply(**args)
 
         claude_error: Exception | None = None
@@ -146,6 +201,9 @@ class ProviderRouter:
                 return self.claude.reply(**args)
             except Exception as exc:  # noqa: BLE001 - hybrid mode must fall back on any Claude error.
                 claude_error = exc
+
+        if lookup:
+            return unavailable_lookup()
 
         assert self.ollama is not None
         try:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -40,7 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Response(audio_bytes, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
     @app.post("/api/talk")
-    def talk(audio: UploadFile = File(...)) -> dict[str, str]:
+    def talk(audio: UploadFile = File(...)) -> dict[str, Any]:
         try:
             audio_bytes = audio.file.read(MAX_AUDIO_BYTES + 1)
         finally:
@@ -65,6 +66,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "mood": reply.mood or "idle",
                 "provider": reply.provider,
                 "audio_url": f"/static/reply.mp3?v={uuid4().hex}",
+                "sources": [{"title": source.title, "url": source.url} for source in reply.sources],
+                "searched": reply.searched,
             }
         except HTTPException:
             raise

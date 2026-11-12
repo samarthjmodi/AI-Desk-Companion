@@ -7,12 +7,14 @@ const script = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8'
 function harness(options = {}) {
   function element() {
     return {
-      listeners:{}, dataset:{}, hidden:true, classList:{add(){}, remove(){}, toggle(){}},
+      listeners:{}, dataset:{}, hidden:true, children:[], classList:{add(){}, remove(){}, toggle(){}},
+      replaceChildren(){this.children=[];}, append(child){this.children.push(child);},
+      get childElementCount(){return this.children.length;},
       setAttribute(name,value){this[name]=value;},
       addEventListener(type,handler){this.listeners[type]=handler;}
     };
   }
-  const nodes = Object.fromEntries(['face','talk','status','reply','hint','replay','fallback-dot'].map(id=>['#'+id,element()]));
+  const nodes = Object.fromEntries(['face','talk','status','reply','hint','replay','fallback-dot','sources'].map(id=>['#'+id,element()]));
   const stats = {uploads:0,recordings:0,stops:0,wakes:0};
   const timers = new Map(); let timerId=0, releaseWake;
   const stream = {getTracks:()=>[{stop(){stats.stops++;}}]};
@@ -28,20 +30,20 @@ function harness(options = {}) {
     stop(){this.state='inactive';this.ondataavailable({data:new Blob(['sample'])});this.onstop();}
   }
   const window={...element(),AudioContext,MediaRecorder,isSecureContext:true};
-  const document={...element(),visibilityState:'visible',hidden:false,querySelector:id=>nodes[id]};
+  const document={...element(),visibilityState:'visible',hidden:false,querySelector:id=>nodes[id],createElement:()=>element()};
   const navigator={
     standalone:Boolean(options.standalone),
     mediaDevices:{getUserMedia:()=>options.microphone ? options.microphone(stream) : Promise.resolve(stream)},
     wakeLock:{async request(){stats.wakes++;return {addEventListener(_,handler){releaseWake=handler;}};}}
   };
   vm.runInNewContext(script,{
-    window,document,navigator,MediaRecorder,Blob,FormData,AbortController,Date,
+    window,document,navigator,MediaRecorder,Blob,FormData,AbortController,Date,URL,
     setTimeout(fn,delay){timers.set(++timerId,{fn,delay});return timerId;},
     clearTimeout(id){timers.delete(id);},
     async fetch(url){
       if(url==='/api/talk'){
         stats.uploads++;
-        return {ok:true,async json(){return {reply:'Great news!',mood:'happy',provider:'Claude',audio_url:'/static/reply.mp3'};}};
+        return {ok:true,async json(){return {reply:'Great news!',mood:'happy',provider:'Claude',audio_url:'/static/reply.mp3',sources:options.sources||[]};}};
       }
       return {ok:true,async arrayBuffer(){return new ArrayBuffer(1);}};
     }
@@ -103,5 +105,10 @@ function touch(h){h.nodes['#face'].listeners.touchend({preventDefault(){}});h.wi
   assert.match(stalled.nodes['#status'].textContent,/Tap my face to hear/);
   stalled.options.resume=()=>Promise.resolve();click(stalled);await tick();
   assert.equal(stalled.nodes['#replay'].hidden,true);assert.equal(stalled.stats.uploads,1);
+  const cited=harness({sources:[{title:'Price history',url:'https://example.com/history'},{title:'Unsafe',url:'javascript:alert(1)'}]});
+  click(cited);await tick();click(cited);await tick();
+  assert.equal(cited.nodes['#sources'].hidden,false);
+  assert.equal(cited.nodes['#sources'].children.length,1);
+  assert.equal(cited.nodes['#sources'].children[0].textContent,'Price history');
   console.log('PASS tap-to-start/send, touch deduplication, hold control, permission/cancel, duration limit and face replay');
 })().catch(error=>{console.error(error);process.exitCode=1;});
