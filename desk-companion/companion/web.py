@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import logging
+import threading
+from uuid import uuid4
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse, Response
+
+from companion.config import ROOT, Settings, load_settings
+from companion.llm import Brain
+from companion.memory import Memory
+from companion.stt import SpeechToText
+from companion.tts import TextToSpeech
+
+MAX_AUDIO_BYTES = 10 * 1024 * 1024
+logger = logging.getLogger(__name__)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    app = FastAPI(title="Vidur")
+    app.state.brain = Brain(settings, Memory(max_turns=settings.memory.get("max_turns", 12)))
+    app.state.stt = SpeechToText(settings)
+    app.state.tts = TextToSpeech(settings)
+    app.state.reply_audio = b""
+    conversation_lock = threading.Lock()
+
+    @app.get("/", include_in_schema=False)
+    def index() -> FileResponse:
+        return FileResponse(ROOT / "web" / "index.html", headers={"Cache-Control": "no-store"})
+
+    @app.get("/static/reply.mp3", include_in_schema=False)
+    def reply_audio() -> Response:
+        audio_bytes = app.state.reply_audio
+        if not audio_bytes:
+            raise HTTPException(404, "No reply has been spoken yet.")
+        return Response(audio_bytes, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/talk")
+    def talk(audio: UploadFile = File(...)) -> dict[str, str]:
+        try:
+            audio_bytes = audio.file.read(MAX_AUDIO_BYTES + 1)
+        finally:
+            audio.file.close()
+        if not audio_bytes:
+            raise HTTPException(422, "The recording was empty. Hold the button while you speak.")
+        if len(audio_bytes) > MAX_AUDIO_BYTES:
+            raise HTTPException(413, "That recording is too large. Try a shorter message.")
+        if not conversation_lock.acquire(blocking=False):
+            raise HTTPException(409, "Vidur is still answering. Please try again in a moment.")
+        try:
+            transcript = app.state.stt.transcribe(audio_bytes, audio.content_type)
+            if not transcript:
+                raise HTTPException(422, "I couldn't hear any words. Please try again.")
+            reply = app.state.brain.reply(transcript)
+            mp3 = app.state.tts.synthesize_for_browser(reply.text)
+            if not mp3:
+                raise RuntimeError("Voice synthesis returned no audio")
+            app.state.reply_audio = mp3
+            return {
+                "reply": reply.text,
+                "mood": reply.mood or "idle",
+                "provider": reply.provider,
+                "audio_url": f"/static/reply.mp3?v={uuid4().hex}",
+            }
+        except HTTPException:
+            raise
+        except Exception as exc:
+            # Provider exceptions can include request details: log the type only.
+            logger.warning("Talk failed (%s)", type(exc).__name__)
+            raise HTTPException(502, "I couldn't finish that reply. Please try again.") from None
+        finally:
+            conversation_lock.release()
+
+    return app
+
+
+app = create_app()

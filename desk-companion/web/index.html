@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101b1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Vidur · Your desk companion</title>
+  <style>
+    :root { color-scheme:dark; font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:#101b1a; color:#ecf5ee; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100svh; background:radial-gradient(ellipse at 50% 35%,#213b34 0%,#101b1a 65%); }
+    main { min-height:100svh; max-width:700px; margin:auto; padding:max(24px,env(safe-area-inset-top)) 26px max(24px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:center; gap:20px; }
+    header { width:100%; display:flex; justify-content:space-between; align-items:center; color:#91aaa1; font-size:12px; letter-spacing:.1em; }
+    .brand { color:#e2f0e8; font-size:16px; font-weight:700; letter-spacing:.22em; }
+    .brand::before { content:""; display:inline-block; width:7px; height:7px; background:#b9ecc6; border-radius:50%; margin-right:10px; box-shadow:0 0 14px #b9ecc650; }
+    .stage { flex:1; width:100%; min-height:240px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:30px; }
+    #status { color:#b7c9bf; font-size:14px; letter-spacing:.05em; margin:0; }
+    button { font:inherit; -webkit-tap-highlight-color:transparent; cursor:pointer; }
+    #face { width:min(76vw,340px); aspect-ratio:1.16; position:relative; border:1px solid #9bc9ad22; border-radius:42%; background:linear-gradient(155deg,#294a3e,#1b302b); box-shadow:inset 0 1px 0 #c9f3d01a,0 20px 80px #0003; display:flex; justify-content:center; align-items:center; gap:54px; transition:transform .2s,box-shadow .3s; }
+    #face:focus-visible,#talk:focus-visible,#replay:focus-visible { outline:3px solid #fff; outline-offset:6px; }
+    .eye { width:26px; height:60px; background:#c8f5ce; border-radius:50px; box-shadow:0 0 24px #c8f5ce33; animation:blink 6s infinite; transform-origin:center; }
+    .mouth { position:absolute; top:68%; width:36px; height:14px; border-bottom:4px solid #c8f5ce; border-radius:0 0 50% 50%; transition:all .2s; }
+    #face[data-state="listening"] { box-shadow:0 0 0 12px #b9ecc608,0 0 0 26px #b9ecc604; transform:scale(1.025); }
+    #face[data-state="listening"] .eye { height:70px; animation:none; }
+    #face[data-state="thinking"] .eye { height:24px; animation:ponder 1s ease-in-out infinite alternate; }
+    #face[data-state="thinking"] .eye:nth-child(2) { animation-delay:.3s; }
+    #face[data-state="thinking"] .mouth { width:20px; border-radius:0; }
+    #face[data-state="talking"] .mouth { width:30px; height:25px; background:#c8f5ce; border:0; border-radius:50%; animation:speak .25s ease-in-out infinite alternate; }
+    #reply { margin:0; min-height:52px; max-width:510px; text-align:center; font-size:17px; line-height:1.6; color:#d1dfd5; overflow-wrap:anywhere; }
+    footer { width:100%; display:flex; flex-direction:column; align-items:center; gap:12px; }
+    #talk { width:100%; min-height:72px; border:0; border-radius:24px; background:#c8f5ce; color:#173229; font-size:17px; font-weight:650; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; transition:background .15s,transform .15s; }
+    #talk.recording { background:#f0bd94; transform:scale(.985); }
+    #talk:disabled { opacity:.55; cursor:wait; }
+    #hint { margin:0; color:#91aaa1; text-align:center; font-size:12px; line-height:1.5; }
+    #replay { border:1px solid #b9ecc650; border-radius:14px; padding:10px 18px; background:transparent; color:#c8f5ce; }
+    [hidden] { display:none !important; }
+    @keyframes blink { 0%,43%,47%,100% { transform:scaleY(1); } 45% { transform:scaleY(.08); } }
+    @keyframes ponder { to { transform:translateY(-10px); opacity:.6; } }
+    @keyframes speak { to { transform:scaleY(.45); } }
+    @media (max-height:600px) and (orientation:landscape) { main { max-width:950px; display:grid; grid-template-columns:1fr 1fr; gap:16px 40px; } header { grid-column:1/-1; } .stage { grid-row:2/4; gap:14px; } #face { width:min(30vw,240px); } #reply { align-self:end; } footer { align-self:start; } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+  </style>
+</head>
+<body>
+<main>
+  <header><span class="brand">VIDUR</span><span>YOUR DESK COMPANION</span></header>
+  <section class="stage" aria-label="Vidur's face">
+    <p id="status" role="status">Here with you</p>
+    <button id="face" data-state="idle" aria-label="Tap to wake Vidur's audio and keep the screen on">
+      <span class="eye"></span><span class="eye"></span><span class="mouth"></span>
+    </button>
+  </section>
+  <p id="reply" aria-live="polite">A little company for your day.</p>
+  <footer>
+    <button id="replay" hidden>Play reply</button>
+    <button id="talk" aria-label="Hold to talk to Vidur">Hold to talk</button>
+    <p id="hint">Tap my face once, then hold the button while you speak.</p>
+  </footer>
+</main>
+<script>
+(() => {
+  const face = document.querySelector('#face');
+  const talk = document.querySelector('#talk');
+  const status = document.querySelector('#status');
+  const reply = document.querySelector('#reply');
+  const hint = document.querySelector('#hint');
+  const replay = document.querySelector('#replay');
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  let audioContext, wakeLock, recorder, captureTimer, lastAudioUrl;
+  let held = false, preparing = false, busy = false, discard = false, activated = false;
+  let lastTouch = 0;
+
+  function state(name, label) {
+    face.dataset.state = name;
+    status.textContent = label;
+    talk.classList.toggle('recording', name === 'listening');
+    talk.textContent = name === 'listening' ? 'Release to send' : 'Hold to talk';
+    talk.disabled = busy;
+  }
+  async function keepAwake() {
+    if (!activated || document.visibilityState !== 'visible' || wakeLock || !navigator.wakeLock) return;
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch (_) { /* Wake lock is optional, for example in low-power mode. */ }
+  }
+  async function activate() {
+    activated = true;
+    if (AudioContextClass) {
+      audioContext ||= new AudioContextClass();
+      await audioContext.resume();
+    }
+    void keepAwake();
+  }
+  function fail(message) {
+    busy = false;
+    state('idle', 'Let’s try that again');
+    hint.textContent = message;
+  }
+  async function playReply(url) {
+    if (!audioContext) throw new Error('Tap Play reply to enable audio.');
+    await audioContext.resume();
+    const response = await fetch(url, { cache:'no-store' });
+    if (!response.ok) throw new Error('The reply audio is unavailable.');
+    const buffer = await audioContext.decodeAudioData(await response.arrayBuffer());
+    const source = audioContext.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioContext.destination);
+    state('talking', 'Talking');
+    await new Promise((resolve) => { source.onended = resolve; source.start(); });
+  }
+  async function sendRecording(blob) {
+    busy = true;
+    state('thinking', 'Thinking…');
+    hint.textContent = 'One moment. I’m listening to what you said.';
+    const form = new FormData();
+    form.append('audio', blob, blob.type.includes('mp4') ? 'speech.mp4' : 'speech.webm');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 180000);
+    try {
+      const response = await fetch('/api/talk', { method:'POST', body:form, signal:controller.signal });
+      const result = await response.json();
+      if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Please try again.');
+      reply.textContent = result.reply;
+      lastAudioUrl = result.audio_url;
+      face.dataset.mood = result.mood;
+      hint.textContent = `${result.provider} · Here with you`;
+      try {
+        await playReply(lastAudioUrl);
+      } catch (_) {
+        replay.hidden = false;
+        hint.textContent = 'Tap Play reply to hear me.';
+      }
+      busy = false;
+      state('idle', 'Here with you');
+    } catch (error) {
+      fail(error.name === 'AbortError' ? 'That took too long. Please try again.' : error.message);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  async function startCapture() {
+    if (busy || preparing || held) return;
+    held = true;
+    preparing = true;
+    discard = false;
+    replay.hidden = true;
+    let stream;
+    try {
+      // Resume audio directly from the user's gesture, before the mic prompt.
+      void activate().catch(() => {});
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Open the trusted HTTPS address on your phone, or localhost on this Mac.');
+      }
+      if (!window.MediaRecorder) throw new Error('This browser cannot record audio. Please use Safari.');
+      state('idle', 'Waiting for microphone…');
+      stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true }, video:false });
+      if (!held || document.hidden) {
+        stream.getTracks().forEach(track => track.stop());
+        state('idle', 'Here with you');
+        return;
+      }
+      const mimeType = ['audio/mp4', 'audio/webm'].find(type => MediaRecorder.isTypeSupported(type));
+      if (!mimeType) throw new Error('This browser cannot record MP4 or WebM audio.');
+      const current = new MediaRecorder(stream, { mimeType });
+      recorder = current;
+      const chunks = [];
+      current.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+      current.onerror = () => { discard = true; finishCapture(true); fail('Recording failed. Please try again.'); };
+      current.onstop = () => {
+        stream.getTracks().forEach(track => track.stop());
+        recorder = null;
+        if (discard) { busy = false; state('idle', 'Here with you'); return; }
+        const blob = new Blob(chunks, { type:current.mimeType || mimeType });
+        if (!blob.size) { fail('The recording was empty. Hold the button a little longer.'); return; }
+        void sendRecording(blob);
+      };
+      current.start();
+      state('listening', 'Listening');
+      hint.textContent = 'Release to send · up to 30 seconds';
+      captureTimer = setTimeout(() => finishCapture(), 30000);
+    } catch (error) {
+      stream?.getTracks().forEach(track => track.stop());
+      held = false;
+      fail(error.name === 'NotAllowedError' ? 'Allow microphone access in Safari, then hold the button again.' : error.message);
+    } finally {
+      preparing = false;
+    }
+  }
+  function finishCapture(cancel = false) {
+    held = false;
+    clearTimeout(captureTimer);
+    if (recorder?.state === 'recording') {
+      discard = cancel;
+      busy = true;
+      state(cancel ? 'idle' : 'thinking', cancel ? 'Here with you' : 'Thinking…');
+      recorder.stop();
+    } else if (preparing) {
+      state('idle', 'Here with you');
+      hint.textContent = 'After allowing the microphone, hold the button again.';
+    }
+  }
+  face.addEventListener('click', () => {
+    void activate().then(() => { hint.textContent = 'Ready. Hold the button while you speak.'; }).catch(() => fail('Tap again to enable audio.'));
+  });
+  talk.addEventListener('touchstart', event => {
+    event.preventDefault(); lastTouch = Date.now(); void startCapture();
+  }, { passive:false });
+  window.addEventListener('touchend', () => { if (held) finishCapture(); });
+  window.addEventListener('touchcancel', () => finishCapture(true));
+  talk.addEventListener('mousedown', event => {
+    if (event.button !== 0 || Date.now() - lastTouch < 800) return;
+    event.preventDefault(); void startCapture();
+  });
+  window.addEventListener('mouseup', () => { if (held) finishCapture(); });
+  talk.addEventListener('keydown', event => {
+    if ([' ', 'Enter'].includes(event.key)) { event.preventDefault(); if (!event.repeat) void startCapture(); }
+  });
+  talk.addEventListener('keyup', event => {
+    if ([' ', 'Enter'].includes(event.key)) { event.preventDefault(); finishCapture(); }
+  });
+  talk.addEventListener('contextmenu', event => event.preventDefault());
+  replay.addEventListener('click', async () => {
+    if (busy || !lastAudioUrl) return;
+    busy = true;
+    replay.hidden = true;
+    try { await activate(); await playReply(lastAudioUrl); }
+    catch (_) { replay.hidden = false; hint.textContent = 'Audio could not play. Try again.'; }
+    finally { busy = false; state('idle', 'Here with you'); }
+  });
+  window.addEventListener('blur', () => finishCapture(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) finishCapture(true); else void keepAwake();
+  });
+})();
+</script>
+</body>
+</html>

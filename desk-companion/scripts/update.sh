@@ -21,7 +21,9 @@ if [[ -f "$PID_FILE" ]]; then
 
     if [[ -x "$SCRIPT_DIR/run.sh" ]]; then
       mkdir -p "$PROJECT_DIR/data"
-      VIDUR_ENV=prod nohup "$SCRIPT_DIR/run.sh" >> "$PROJECT_DIR/data/server.log" 2>&1 &
+      server_env="$(cat "$PROJECT_DIR/data/server.env" 2>/dev/null || echo prod)"
+      [[ "$server_env" == dev || "$server_env" == prod ]] || server_env=prod
+      VIDUR_ENV="$server_env" nohup "$SCRIPT_DIR/run.sh" >> "$PROJECT_DIR/data/server.log" 2>&1 &
       echo "$!" > "$PID_FILE"
     else
       rm -f "$PID_FILE"

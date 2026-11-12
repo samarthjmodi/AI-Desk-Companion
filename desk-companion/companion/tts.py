@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import shutil
 import subprocess
 import sys
@@ -41,6 +42,45 @@ class TextToSpeech:
         except Exception:  # noqa: BLE001 - speak locally if the network voice is unavailable.
             self._speak_with_macos_say(text)
             return None
+
+    def synthesize_for_browser(self, text: str) -> bytes:
+        """Return playable audio without speaking through the Mac's speakers."""
+        if self.vidur_env != "dev":
+            try:
+                audio = asyncio.run(self._synthesize(text))
+                if audio:
+                    return audio
+            except Exception:  # noqa: BLE001 - use the offline voice if Edge is unavailable.
+                pass
+        if sys.platform != "darwin" or shutil.which("say") is None:
+            raise RuntimeError("macOS 'say' is unavailable for speech fallback")
+        import av
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "reply.aiff"
+            subprocess.run(
+                ["say", "-o", str(path), "-f", "-"],
+                input=text,
+                text=True,
+                check=True,
+                stdout=subprocess.DEVNULL,
+            )
+            mp3 = io.BytesIO()
+            with av.open(str(path)) as source, av.open(mp3, mode="w", format="mp3") as output:
+                stream = output.add_stream("libmp3lame", rate=24000)
+                stream.layout = "mono"
+                stream.bit_rate = 64000
+                resampler = av.AudioResampler(format="fltp", layout="mono", rate=24000)
+                for frame in source.decode(audio=0):
+                    for converted in resampler.resample(frame):
+                        for packet in stream.encode(converted):
+                            output.mux(packet)
+                for converted in resampler.resample(None):
+                    for packet in stream.encode(converted):
+                        output.mux(packet)
+                for packet in stream.encode(None):
+                    output.mux(packet)
+            return mp3.getvalue()
 
     @staticmethod
     def play_mp3_bytes(audio: bytes) -> None:

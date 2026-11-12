@@ -4,6 +4,7 @@ soundfile>=0.12.1
 anthropic>=0.40
 openai>=1.40  # client for Ollama's OpenAI-compatible endpoint
 faster-whisper>=1.0
+av>=11,<19  # faster-whisper 1.2.1 requires the pre-19 decoding API
 edge-tts>=6.1.12
 fastapi>=0.110
 uvicorn[standard]>=0.29
