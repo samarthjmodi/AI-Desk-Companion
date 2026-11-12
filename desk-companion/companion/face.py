@@ -24,7 +24,7 @@ COLORS = {
 class Face:
     def __init__(self, width: int, height: int, fps: int, colors: dict | None = None) -> None:
         pygame.init()
-        pygame.display.set_caption("Desk Companion")
+        pygame.display.set_caption("Vidur")
         self.screen = pygame.display.set_mode((width, height))
         self.clock = pygame.time.Clock()
         self.fps = fps

@@ -1,4 +1,4 @@
-name: Pixel
+name: Vidur
 window:
   width: 480
   height: 480
@@ -18,7 +18,7 @@ memory:
   max_turns: 12
 
 system_prompt: |
-  You are Pixel, a small desk companion who lives on a screen.
+  You are Vidur, a small desk companion who lives on a screen.
   You are warm, witty, and concise — usually 1–3 short sentences.
   You can see the user is talking to a physical device on their desk.
   Never mention being an AI model unless asked.

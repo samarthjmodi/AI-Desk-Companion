@@ -1,4 +1,4 @@
-# Desk LLM Companion
+# Vidur, an AI Desk Companion
 
 A push-to-talk desk buddy with an animated face, voice in/out, and an LLM brain.
 
