@@ -13,3 +13,4 @@ pygame>=2.5
 PyYAML>=6.0
 python-dotenv>=1.0
 httpx>=0.27
+emoji>=2.14,<3

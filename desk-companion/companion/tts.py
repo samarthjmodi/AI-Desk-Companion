@@ -11,6 +11,7 @@ from pathlib import Path
 import edge_tts
 
 from companion.config import Settings
+from companion.speech_text import text_for_speech
 
 
 class TextToSpeech:
@@ -34,6 +35,7 @@ class TextToSpeech:
         subprocess.run(["say", text], check=True, stdout=subprocess.DEVNULL)
 
     def synthesize_to_mp3_bytes(self, text: str) -> bytes | None:
+        text = text_for_speech(text)
         if self.vidur_env == "dev":
             self._speak_with_macos_say(text)
             return None
@@ -45,6 +47,7 @@ class TextToSpeech:
 
     def synthesize_for_browser(self, text: str) -> bytes:
         """Return playable audio without speaking through the Mac's speakers."""
+        text = text_for_speech(text)
         if self.vidur_env != "dev":
             try:
                 audio = asyncio.run(self._synthesize(text))
