@@ -10,12 +10,12 @@ The Mac serves the iPhone interface over trusted HTTPS on port 8443. Local
 faster-whisper transcribes recordings; Claude answers with an Ollama fallback;
 Edge TTS speaks replies with a local macOS voice fallback.
 
-The phone shows an expressive cat with five moods. Tap the face to start a
+The phone shows an expressive dog with five moods. Tap the face to start a
 recording and tap again to send, or use the hold-to-talk button. In landscape,
-the cat is on the left and replies and controls are on the right.
+the dog is on the left and replies and controls are on the right.
 
 The interface can be installed through Safari's Share, Add to Home Screen,
-Open as Web App. Its manifest and cat icons are served from `/app/`. The app
+Open as Web App. Its manifest and dog icons are served from `/app/`. The app
 requests a screen wake lock while it is visible; keep the phone unlocked and
 Shiro open on the charging stand.
 

@@ -74,7 +74,7 @@ function touch(h){h.nodes['#face'].listeners.touchend({preventDefault(){}});h.wi
   assert.equal(tap.stats.uploads,1);
   assert.equal(tap.nodes['#status'].textContent,'Tap face to speak · Happy');
   assert.equal(tap.nodes['#face']['aria-pressed'],'false');
-  assert.match(tap.nodes['#face']['aria-label'],/happy cat face/);
+  assert.match(tap.nodes['#face']['aria-label'],/happy dog face/);
 
   const mouse=harness();click(mouse);await tick();mouse.window.listeners.mouseup();
   assert.equal(mouse.stats.uploads,0);click(mouse);await tick();assert.equal(mouse.stats.uploads,1);

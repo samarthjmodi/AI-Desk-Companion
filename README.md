@@ -1,6 +1,6 @@
 # Shiro — AI Desk Companion
 
-Shiro is a talking desk companion with an expressive cat face. An iPhone provides
+Shiro is a talking desk companion with an expressive dog face. An iPhone provides
 the face, microphone, speaker, and touch controls; a Mac runs speech recognition,
 conversation, memory, and the web server. Put the phone on a charging stand and
 tap the face to talk.
@@ -10,8 +10,8 @@ tap the face to talk.
 - Five expressions: happy, curious, sleepy, surprised, and sad.
 - Tap the face to start recording and tap again to send, or hold the talk button.
 - Optional “Hey Shiro” hands-free activation, checked locally on the Mac.
-- Landscape layout with the cat on the left and replies and controls on the right.
-- Installable iPhone Home Screen web app with a cat icon and screen wake lock.
+- Landscape layout with the dog on the left and replies and controls on the right.
+- Installable iPhone Home Screen web app with a dog icon and screen wake lock.
 - Claude replies with an automatic local Ollama fallback.
 - Date-aware web retrieval for stocks, weather, news, and explicit lookup requests, with source links.
 - Local speech recognition with faster-whisper; no cloud transcription service.
@@ -24,7 +24,7 @@ tap the face to talk.
 
 ```mermaid
 flowchart LR
-    Phone["iPhone: cat face, microphone, speaker"] -->|Audio over HTTPS| Server["Mac: FastAPI on port 8443"]
+    Phone["iPhone: dog face, microphone, speaker"] -->|Audio over HTTPS| Server["Mac: FastAPI on port 8443"]
     Server --> STT["Local faster-whisper"]
     STT --> Brain["Brain and memory"]
     Brain --> Claude["Claude API"]
