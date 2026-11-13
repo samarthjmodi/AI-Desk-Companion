@@ -101,7 +101,10 @@
     #hint { margin:0; color:#91aaa1; text-align:center; font-size:12px; line-height:1.5; }
     #replay { border:1px solid #b9ecc650; border-radius:14px; padding:9px 16px; background:transparent; color:#c8f5ce; }
     #camera-controls { display:flex; align-items:center; gap:10px; width:100%; }
-    #camera-toggle { flex-shrink:0; padding:8px 10px; border:1px solid #b9ecc650; border-radius:12px; background:transparent; color:#c8f5ce; font-size:12px; }
+    #wake-controls { display:flex; align-items:center; gap:10px; width:100%; }
+    #wake-status { font-size:10px; color:#91aaa1; line-height:1.35; }
+    #wake-toggle[aria-pressed="true"] { background:#b9ecc620; }
+    #wake-toggle,#camera-toggle { flex-shrink:0; padding:8px 10px; border:1px solid #b9ecc650; border-radius:12px; background:transparent; color:#c8f5ce; font-size:12px; }
     #camera-toggle[aria-pressed="true"] { background:#b9ecc620; }
     #camera-status { font-size:10px; color:#91aaa1; line-height:1.35; }
     #camera-preview { width:48px; height:36px; object-fit:cover; border-radius:6px; transform:scaleX(-1); }
@@ -152,6 +155,10 @@
   </section>
   <p id="reply" aria-live="polite">A little company for your day.</p>
   <footer>
+    <div id="wake-controls">
+      <button id="wake-toggle" aria-pressed="false">Enable “Hey Shiro”</button>
+      <span id="wake-status" role="status">Wake word off · checked on your Mac</span>
+    </div>
     <div id="camera-controls">
       <button id="camera-toggle" aria-pressed="false">Enable camera</button>
       <video id="camera-preview" muted playsinline autoplay hidden aria-label="Front camera preview"></video>
@@ -165,6 +172,7 @@
   </footer>
 </main>
 <script src="/app/presence.js"></script>
+<script src="/app/wake.js"></script>
 <script>
 (() => {
   const face = document.querySelector('#face');
@@ -183,6 +191,7 @@
   let captureMode = 'hold';
   let lastTouch = 0;
   let lastFaceTouch = 0;
+  let wakeListener;
 
   function state(name, label) {
     face.dataset.state = name;
@@ -214,6 +223,7 @@
       if (!audioContext || audioContext.state === 'closed') audioContext = new AudioContextClass();
       await resumeAudio();
     }
+    return audioContext;
   }
   async function resumeAudio() {
     let timer;
@@ -245,12 +255,13 @@
     state('talking', 'Talking');
     await new Promise((resolve) => { source.onended = resolve; source.start(); });
   }
-  async function sendRecording(blob) {
+  async function sendRecording(blob, wakeTriggered = false) {
     busy = true;
     state('thinking', 'Thinking…');
     hint.textContent = 'One moment. I’m listening to what you said.';
     const form = new FormData();
-    form.append('audio', blob, blob.type.includes('mp4') ? 'speech.mp4' : 'speech.webm');
+    form.append('audio', blob, blob.type.includes('mp4') ? 'speech.mp4' : blob.type.includes('wav') ? 'speech.wav' : 'speech.webm');
+    if (wakeTriggered) form.append('wake_triggered', 'true');
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 180000);
     try {
@@ -307,7 +318,7 @@
       }
       if (!window.MediaRecorder) throw new Error('This browser cannot record audio. Please use Safari.');
       state('idle', 'Waiting for microphone…');
-      stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true }, video:false });
+      stream = wakeListener?.stream?.active ? wakeListener.stream.clone() : await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true }, video:false });
       if (!held || document.hidden) {
         stream.getTracks().forEach(track => track.stop());
         state('idle', 'Here with you');
@@ -422,6 +433,18 @@
         state('idle', 'Here with you');
       }
     }
+  });
+  if (window.ShiroWake) wakeListener = new window.ShiroWake.WakeListener({
+    button:document.querySelector('#wake-toggle'), label:document.querySelector('#wake-status'), activate,
+    isBusy:() => busy || held || preparing || !replay.hidden,
+    onListening:() => {
+      busy = true; state('listening', 'Listening…');
+      hint.textContent = 'I’m listening. Speak your instruction, then pause to send.';
+      talk.textContent = 'Listening hands-free…';
+      face.setAttribute('aria-label', 'Shiro is listening. Pause when finished.');
+    },
+    onCommand:blob => sendRecording(blob, true),
+    onCancel:() => { busy = false; state('idle', 'Here with you'); hint.textContent = 'Say “Hey Shiro” or tap my face to speak.'; }
   });
   if (activated) void keepAwake();
 })();

@@ -216,3 +216,35 @@ coverage checks presence timing, invalid/oversized frames, greeting audio
 isolation, new versus returning visitors, multiple faces, ambiguous comparisons,
 bounded temporary comparison memory, permission denial/cancellation, background
 shutdown, and failures.
+
+
+## Optional “Hey Shiro” activation
+
+Uses the existing Mac speech model without a new key or wake service. Passive
+speech windows are processed in memory; only the instruction after a verified
+wake phrase reaches the brain. The app must remain visible and unlocked.
+
+**Owner check on the iPhone:**
+
+1. Refresh Shiro, tap **Enable “Hey Shiro”**, and allow microphone access. Check
+   that **Microphone on · say “Hey Shiro”** appears.
+2. Say “Hey Shiro,” wait for **Listening…**, then ask a question. Stop speaking:
+   the recording should send after about 1.2 seconds of silence and speak a reply.
+3. Try “Hey Shiro, what is your name?” in one breath. The instruction should be
+   preserved, and Shiro should answer once. Saying “Hey Siri” should not trigger.
+4. Say only “Hey Shiro,” then stay quiet: after eight seconds it should return
+   to waiting without sending a request to Claude.
+5. Talk using the face or hold button with wake mode enabled. Enable the camera
+   too: Shiro's greetings and replies should not trigger its wake detector.
+6. Disable wake mode and check that microphone use stops (unless a separate
+   manual recording is active). Enable it again, then switch apps or lock the
+   phone: it should stop and stay off until explicitly enabled again.
+
+Automated checks cover exact/negative phrases, confidence filtering, input
+limits, no passive provider calls, verified command extraction, automatic silence
+submission, overlapping capture, microphone permission/cancellation, background
+shutdown, self-speech suppression, PCM/WAV encoding, and AudioWorklet framing.
+The running HTTPS pipeline was also checked with synthetic speech through local
+wake detection, transcription, Claude, and playable reply audio. Physical iPhone
+permissions, microphone routing, and recognition at desk distance remain owner
+checks.

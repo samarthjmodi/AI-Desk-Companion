@@ -9,6 +9,7 @@ tap the face to talk.
 
 - Five expressions: happy, curious, sleepy, surprised, and sad.
 - Tap the face to start recording and tap again to send, or hold the talk button.
+- Optional “Hey Shiro” hands-free activation, checked locally on the Mac.
 - Landscape layout with the cat on the left and replies and controls on the right.
 - Installable iPhone Home Screen web app with a cat icon and screen wake lock.
 - Claude replies with an automatic local Ollama fallback.
@@ -34,7 +35,9 @@ flowchart LR
 ```
 
 The phone records a complete message, uploads it, and plays the returned reply.
-Shiro listens when you start a recording; recordings are capped at 30 seconds.
+By default, Shiro listens when you start a recording; recordings are capped at
+30 seconds. Optional wake-word mode keeps the microphone active while the app
+is visible and checks speech on the Mac.
 The installed Home Screen app uses this same architecture, so the Mac must remain
 running and reachable on the home network.
 
@@ -229,3 +232,30 @@ install updated dependencies with `pip install -r requirements.txt`, then run
 downloads the public SFace model (37 MB) into ignored `data/models/` and verifies
 its SHA-256 before installing. The model is [Apache-2.0 licensed](desk-companion/licenses/SFACE-LICENSE.txt);
 see the [OpenCV SFace model](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface).
+
+
+## “Hey Shiro” hands-free mode
+
+Refresh the iPhone app and tap **Enable “Hey Shiro”**, then allow microphone
+access. The label **Microphone on** shows when it is active. Say “Hey Shiro,”
+wait for **Listening…**, and give your instruction. Pause for about 1.2 seconds
+to send it automatically. You can also say the phrase and instruction together,
+for example, “Hey Shiro, what is your name?” Overlapping audio windows preserve
+the start of the instruction while recognition finishes.
+
+This mode uses the existing local faster-whisper model on the Mac; no additional
+key or subscription is needed for wake checks. Recognition can take a couple of
+seconds and works best in a quiet room. Speech windows (up to three seconds) go
+over the local HTTPS connection to the Mac and are transcribed in memory. Passive
+wake transcripts never go to Claude or conversation memory and are not logged.
+Only a verified, activated instruction enters the usual response pipeline and
+incurs normal provider usage. The wake phrase and preceding audio are stripped
+from its transcript before the brain receives it.
+
+The phone must remain unlocked with Shiro open. This does not register a
+system-wide Siri trigger. Switching apps, locking the phone, leaving the page,
+or tapping **Disable “Hey Shiro”** stops capture and clears buffered audio.
+Enable it again to resume. No instruction within eight seconds cancels listening;
+recordings have a 30-second cap. Detection pauses during manual recordings,
+replies, and camera greetings, then resumes after a short delay so Shiro does
+not wake itself. Tap and hold controls remain available, sharing the active mic.

@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import tempfile
+import threading
+
+import numpy as np
 from pathlib import Path
 
 from companion.config import Settings
@@ -10,6 +13,7 @@ class SpeechToText:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self._model = None
+        self._lock = threading.Lock()
 
     def _get_model(self):
         if self._model is None:
@@ -43,8 +47,26 @@ class SpeechToText:
             with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as audio_file:
                 audio_file.write(audio_bytes)
                 path = Path(audio_file.name)
-            segments, _info = self._get_model().transcribe(str(path), beam_size=5)
-            return " ".join(segment.text.strip() for segment in segments).strip()
+            with self._lock:
+                segments, _info = self._get_model().transcribe(str(path), beam_size=5)
+                return " ".join(segment.text.strip() for segment in segments).strip()
         finally:
             if path is not None:
                 path.unlink(missing_ok=True)
+
+
+    def transcribe_wake(self, pcm: bytes) -> str:
+        """16 kHz mono PCM16, held only in memory and never sent to a provider."""
+        if self.settings.vidur_env == "dev":
+            return ""
+        samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768
+        if not len(samples) or np.sqrt(np.mean(samples ** 2)) < 0.004:
+            return ""
+        with self._lock:
+            segments, _ = self._get_model().transcribe(
+                samples, language="en", beam_size=1, condition_on_previous_text=False,
+                initial_prompt="Shiro", vad_filter=True,
+                vad_parameters={"min_speech_duration_ms":200,"min_silence_duration_ms":300},
+            )
+            return " ".join(segment.text.strip() for segment in segments
+                            if segment.avg_logprob >= -0.8 and segment.no_speech_prob < 0.6).strip()

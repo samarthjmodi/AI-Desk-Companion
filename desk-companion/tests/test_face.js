@@ -14,7 +14,7 @@ function harness(options = {}) {
       addEventListener(type,handler){this.listeners[type]=handler;}
     };
   }
-  const nodes = Object.fromEntries(['face','talk','status','reply','hint','replay','fallback-dot','sources'].map(id=>['#'+id,element()]));
+  const nodes = Object.fromEntries(['face','talk','status','reply','hint','replay','fallback-dot','sources','wake-toggle','wake-status'].map(id=>['#'+id,element()]));
   const stats = {uploads:0,recordings:0,stops:0,wakes:0};
   const timers = new Map(); let timerId=0, releaseWake;
   const stream = {getTracks:()=>[{stop(){stats.stops++;}}]};
@@ -30,6 +30,7 @@ function harness(options = {}) {
     stop(){this.state='inactive';this.ondataavailable({data:new Blob(['sample'])});this.onstop();}
   }
   const window={...element(),AudioContext,MediaRecorder,isSecureContext:true};
+  if (options.wakePlugin) window.ShiroWake={WakeListener:class{constructor(config){stats.wakeConfig=config;}}};
   const document={...element(),visibilityState:'visible',hidden:false,querySelector:id=>nodes[id],createElement:()=>element()};
   const navigator={
     standalone:Boolean(options.standalone),
@@ -40,9 +41,10 @@ function harness(options = {}) {
     window,document,navigator,MediaRecorder,Blob,FormData,AbortController,Date,URL,
     setTimeout(fn,delay){timers.set(++timerId,{fn,delay});return timerId;},
     clearTimeout(id){timers.delete(id);},
-    async fetch(url){
+    async fetch(url,args){
       if(url==='/api/talk'){
         stats.uploads++;
+        stats.wakeTriggered=args.body.get('wake_triggered');stats.audioName=args.body.get('audio').name;
         return {ok:true,async json(){return {reply:'Great news!',mood:'happy',provider:'Claude',audio_url:'/static/reply.mp3',sources:options.sources||[]};}};
       }
       return {ok:true,async arrayBuffer(){return new ArrayBuffer(1);}};
@@ -110,5 +112,17 @@ function touch(h){h.nodes['#face'].listeners.touchend({preventDefault(){}});h.wi
   assert.equal(cited.nodes['#sources'].hidden,false);
   assert.equal(cited.nodes['#sources'].children.length,1);
   assert.equal(cited.nodes['#sources'].children[0].textContent,'Price history');
+  const handsFree=harness({wakePlugin:true});
+  handsFree.stats.wakeConfig.onListening();
+  assert.equal(handsFree.nodes['#face'].dataset.state,'listening');
+  assert.equal(handsFree.nodes['#talk'].disabled,true);
+  await handsFree.stats.wakeConfig.activate();
+  await handsFree.stats.wakeConfig.onCommand(new Blob(['wav'],{type:'audio/wav'}));
+  assert.equal(handsFree.stats.uploads,1);
+  assert.equal(handsFree.stats.wakeTriggered,'true');
+  assert.equal(handsFree.stats.audioName,'speech.wav');
+  assert.equal(handsFree.nodes['#talk'].disabled,false);
+  handsFree.stats.wakeConfig.onListening();handsFree.stats.wakeConfig.onCancel();
+  assert.equal(handsFree.nodes['#face'].dataset.state,'idle');
   console.log('PASS tap-to-start/send, touch deduplication, hold control, permission/cancel, duration limit and face replay');
 })().catch(error=>{console.error(error);process.exitCode=1;});
